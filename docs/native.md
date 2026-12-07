@@ -33,7 +33,7 @@ Declare one `client_native` artifact and point contributions at it:
 ]
 ```
 
-`ui_kit` is the range of UI kit versions your bundle works with. Everything else about a contribution — its kind, outlet, title, translations, `when` and the capability its outlet needs — is the same as for Frame UI. Native UI is available at `record_tab`, `blueprint_attribute_configuration`, `blueprint_detail_panel`, `blueprint_panel`, `data_health_card`, `export_mapping`, `action_dialog` and `attribute_editor`. All native contributions of a release share one Worker. See the [manifest reference](manifest.md#artifacts).
+`ui_kit` is the range of UI kit versions your bundle works with. Everything else about a contribution — its kind, outlet, title, translations, `when` and the capability its outlet needs — is the same as for Frame UI. Native UI is available at `record_tab`, `blueprint_attribute_configuration`, `blueprint_detail_panel`, `blueprint_panel`, `data_health_card`, `export_mapping`, `action_dialog`, `attribute_editor` and `extension_configuration`. All native contributions of a release share one Worker. See the [manifest reference](manifest.md#artifacts).
 
 ### Components
 
@@ -80,11 +80,12 @@ The hooks give each mounted contribution what it needs:
 | `useOutletContext<T>()` | The outlet's context, for example the record or blueprint revision. It updates in place when the context changes. |
 | `useLocale()` | The viewer's language, such as `en` or `pl`. Localize your own text with it. |
 | `useTheme()` | `{ color_mode: 'light' \| 'dark' }`. You rarely need it: Attricat already draws your components in the current mode. |
-| `useConfiguration()` | The installation's configuration, when the extension has `configuration.read`. |
+| `useConfiguration()` | The installation's saved configuration, when the extension has `configuration.read`. |
 | `useCapabilities()` | The capabilities granted to the extension. |
 | `useAttricat()` | The same calls as the [Frame UI `attricat` API](client.md#the-attricat-api): `request`, `command`, `storage`, `operations`, `navigate`, `notify`, `refresh` and `dialog.close`, each checked against your grants. |
 | `useUiKitVersion()` | The UI kit version Attricat negotiated. |
 | `useEditor()` | In an attribute editor: the field's value, attribute, props, required and read-only state, errors, `recordId` (`null` while a new record is being entered), `contextId`, and `propose(value)`. |
+| `useConfigurationEditor()` | In a configuration editor: the draft configuration, the manifest's schema, read-only state, errors, and `propose(configuration)`. |
 
 When the context, language or color mode changes, Attricat sends the new values to your mounted component instead of starting it again, so its state survives.
 
@@ -159,6 +160,40 @@ An input that sets `hideLabel` draws the field's label on its outline, at the si
 
 Attricat checks each proposal against the attribute's type and constraints and saves it like any other field, with the person's own permissions: when they leave the field or press Enter. Escape restores the saved value. While your extension is disabled, lacks the grant, fails or is still starting, the field shows its default control, so a blueprint never depends on your extension being available. Editors are used only on the record page; Explorer tables keep using [table cells](manifest.md#table-cells).
 
+## Configuration editors
+
+A configuration editor is a form for your extension's configuration, on the **Configuration** tab of its management page. Without one, people edit the configuration as JSON. Declare it as a native `panel` at `extension_configuration` (see [Configuration editors](manifest.md#configuration-editors)); a release may have one, and only when it declares `configuration`.
+
+Attricat keeps the **Save configuration** button and a **Form / JSON** switch beside your form. Both views edit one draft: your form receives it and proposes the whole next configuration.
+
+```tsx
+import { register, useConfigurationEditor } from '@attricat/extension';
+import { Stack, TextField } from '@attricat/ui-kit';
+
+type Settings = { region?: string };
+
+const SettingsForm = () => {
+  const editor = useConfigurationEditor<Settings>();
+  return (
+    <Stack>
+      <TextField
+        disabled={editor.readOnly}
+        error={editor.errors[0]}
+        label="Region"
+        onChange={({ value }) => editor.propose({ ...editor.configuration, region: value || undefined })}
+        value={editor.configuration.region ?? ''}
+      />
+    </Stack>
+  );
+};
+
+register('settings', SettingsForm);
+```
+
+Spread the draft into every proposal, so that settings your form doesn't show, which someone may have added as JSON, are kept. Attricat checks the draft against your schema when the person saves; `errors` then holds why a save was refused.
+
+Your form is shown whatever the installation's state, including before the extension is enabled or granted and while its configuration is invalid, because that is when people configure it. It therefore runs in a Worker of its own with no capabilities: `useAttricat()` calls, storage and commands are all refused, and `useConfiguration()` is empty. If it fails to start or render, the tab shows the JSON editor instead.
+
 ## SDK reference
 
 The details of `@attricat/extension` and `@attricat/ui-kit` that the sections above leave out. Install them as described in the [SDK README](../README.md#install).
@@ -222,10 +257,11 @@ register('summary', Summary);
 
 ### Hook types
 
-- `useOutletContext<T>()` has a type for each outlet: `RecordTabContext`, `BlueprintRevisionContext`, `ActionContext` and `AttributeEditorContext`.
-- `useConfiguration<T>()` and `useEditor<Props>()` take the shape of your configuration or of the editor's declared `props`.
+- `useOutletContext<T>()` has a type for each outlet: `RecordTabContext`, `BlueprintRevisionContext`, `ActionContext`, `AttributeEditorContext` and `ConfigurationEditorContext`.
+- `useConfiguration<T>()`, `useConfigurationEditor<T>()` and `useEditor<Props>()` take the shape of your configuration or of the editor's declared `props`.
 - Every `useAttricat()` call that Attricat refuses rejects with an `Error`.
 - `useEditor()` returns `{ value, attribute, props, required, readOnly, errors, recordId, contextId, propose(value) }`. `propose` sends `{ value }`.
+- `useConfigurationEditor()` returns `{ configuration, schema, readOnly, errors, propose(configuration) }`. `propose` sends `configuration.propose` with `{ configuration }`.
 
 ### The Vite preset
 
@@ -264,7 +300,7 @@ it('saves the note', async () => {
 
 - `root`, `getByText` / `queryAllByText`, `getByElement` / `queryAllByElement`, `getByLabel` and `text(node)`, to find what was drawn;
 - `fire(element, event, payload)`, to act as the person;
-- `calls` (broker calls), `proposals()` (editor values) and `methodCalls`;
+- `calls` (broker calls), `proposals()` (editor values), `configurationProposals()` (configuration editor proposals) and `methodCalls`;
 - `update(init)`, `unmount()`, `settle()` and `debug()`;
 - `warnings()`, listing what Attricat would drop or not draw.
 

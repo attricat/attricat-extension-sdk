@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { useState } from 'preact/hooks';
 import { Button, EmptyState, Stack, Text, TextField } from '@attricat/ui-kit';
-import { useAttricat, useEditor, useLocale, useOutletContext, useTheme } from '../src/index.js';
+import {
+  useAttricat,
+  useConfigurationEditor,
+  useEditor,
+  useLocale,
+  useOutletContext,
+  useTheme,
+} from '../src/index.js';
 import { renderContribution } from '../src/testing.js';
 
 const Counter = () => {
@@ -93,6 +100,35 @@ describe('renderContribution', () => {
     expect(field.props).toMatchObject({ value: 'a', placeholder: 'Type', hideLabel: true });
     await view.fire(field, 'change', { value: 'abc' });
     expect(view.proposals()).toEqual(['ABC']);
+  });
+
+  it('collects configuration proposals', async () => {
+    const Settings = () => {
+      const editor = useConfigurationEditor<{ region?: string }>();
+      return (
+        <TextField
+          label="Region"
+          value={editor.configuration.region ?? ''}
+          disabled={editor.readOnly}
+          error={editor.errors[0]}
+          onChange={({ value }) => editor.propose({ ...editor.configuration, region: value })}
+        />
+      );
+    };
+    const view = await renderContribution(Settings, {
+      context: {
+        context_version: 1,
+        configuration: { region: 'eu' },
+        schema: { type: 'object' },
+        read_only: false,
+        errors: ['region must be a string'],
+      },
+    });
+    const field = view.getByLabel('Region');
+    expect(field.props).toMatchObject({ value: 'eu', error: 'region must be a string' });
+    await view.fire(field, 'change', { value: 'us' });
+    expect(view.configurationProposals()).toEqual([{ region: 'us' }]);
+    expect(view.calls.map((call) => call.method)).toEqual(['configuration.propose']);
   });
 
   it('reports what the host would drop', async () => {

@@ -116,8 +116,13 @@ export const renderContribution = async (
     root: receiver.root,
     /** What the host would drop or refuse to draw, as messages. */
     warnings: () => [...receiver.warnings, ...receiver.check()],
-    /** Broker calls made, in order; `editor.propose` included. */
+    /** Broker calls made, in order; `editor.propose` and `configuration.propose` included. */
     calls,
+    /** Configurations a configuration editor proposed. */
+    configurationProposals: () =>
+      calls
+        .filter((call) => call.method === 'configuration.propose')
+        .map((call) => (call.payload as { configuration: unknown }).configuration),
     /** Values an attribute editor proposed. */
     proposals: () =>
       calls.filter((call) => call.method === 'editor.propose').map((call) => (call.payload as { value: unknown }).value),

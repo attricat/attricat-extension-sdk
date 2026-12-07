@@ -52,6 +52,7 @@ export const brokerMethods = {
   notify: 'notify',
   refresh: 'refresh',
   editorPropose: 'editor.propose',
+  configurationPropose: 'configuration.propose',
 } as const;
 export const storageMethodPrefix = 'storage.';
 export const storageOperations = ['get', 'set', 'delete', 'list'] as const;

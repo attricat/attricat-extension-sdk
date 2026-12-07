@@ -154,7 +154,7 @@ Rules without a `rate_limit` share 60 requests per minute per release. Budgets a
 }
 ```
 
-The administrator's configuration is validated against `schema` before the extension can be enabled. Never put secrets in configuration; use [secrets](https://docs.attricat.com/builders/extensions/#secrets).
+The administrator's configuration is validated against `schema` before the extension can be enabled. Never put secrets in configuration; use [secrets](https://docs.attricat.com/builders/extensions/#secrets). Administrators edit it as JSON unless the release brings a [configuration editor](#configuration-editors).
 
 `scoped_configuration` has the same shape plus `scopes`, a list of `blueprint` and/or `attribute`. It stores values per blueprint revision or attribute, and needs `configuration.write`.
 
@@ -305,14 +305,14 @@ An export destination gives Attricat's export status, preview, retry, and resync
 | `navigation` | `route`, `title` | A sidebar link to one of this extension's routes. |
 | `embedded` | `artifact`, `outlet` | A frame at `navigation` or `blueprint_attribute_configuration`. |
 | `action` | `outlet`, `title`, `invoke` | A menu item or button the host draws at `record_action`, `record_header_action`, `explorer_row_action`, `explorer_action`, or `explorer_bulk_action`, or a field-note badge's action at `record_attribute_action`. `invoke` is `{ "command": "<id>" }`, `{ "dialog": "<id>" }` or `{ "operation": { "id", "input" } }`; optional `when`, `confirm`, `accepts`, `icon`. No artifact. See [Actions](client.md#actions). |
-| `panel` | `artifact`, `outlet` | A host-laid-out panel, read-only except `export_mapping`, at `blueprint_detail_panel`, `blueprint_panel`, `blueprint_publish_check`, `audit_event_panel`, `data_health_card`, or `export_mapping`. |
+| `panel` | `artifact`, `outlet` | A host-laid-out panel, read-only except `export_mapping` and `extension_configuration`, at `blueprint_detail_panel`, `blueprint_panel`, `blueprint_publish_check`, `audit_event_panel`, `data_health_card`, `export_mapping`, or `extension_configuration` (see [Configuration editors](#configuration-editors)). |
 | `dialog` | `artifact`, `outlet`, `title` | A host-managed `action_dialog` opened by this extension's actions. |
 | `tab` | `artifact`, `outlet`, `title` | A tab on the record page at `record_tab`, whose panel is the frame; optional `icon`, and `when` limited to `blueprints`. See [Record pages](client.md#record-pages). |
 | `cell` | `outlet`, `cell` | How Attricat draws a value in an `explorer_table_cell` column. No artifact. See [Table cells](#table-cells). |
 | `editor` | `artifact`, `outlet`, `editor` | An input control a blueprint field may use at `attribute_editor`; its artifact must be `client_native`. See [Attribute editors](#attribute-editors). |
 | `form_assist` | `outlet`, `view`, `form_assist` | Proposes values in a record form at `record_form` when watched fields change, through a server command. No artifact. See [Form assists](#form-assists). |
 
-A contribution whose `artifact` is the `client_native` artifact is drawn natively; otherwise its artifact must be `client_frame`. Native UI is allowed at `record_tab`, `blueprint_attribute_configuration`, `blueprint_detail_panel`, `blueprint_panel`, `data_health_card`, `export_mapping`, `action_dialog` and `attribute_editor`; routes, embedded `navigation`, `blueprint_publish_check` and `audit_event_panel` stay Frame UI.
+A contribution whose `artifact` is the `client_native` artifact is drawn natively; otherwise its artifact must be `client_frame`. Native UI is allowed at `record_tab`, `blueprint_attribute_configuration`, `blueprint_detail_panel`, `blueprint_panel`, `data_health_card`, `export_mapping`, `action_dialog`, `attribute_editor` and `extension_configuration` (the last two native only); routes, embedded `navigation`, `blueprint_publish_check` and `audit_event_panel` stay Frame UI.
 
 A contribution at `record_action`, `record_header_action`, `record_tab` or `record_form` declares `"view": "detail"`, and one at `explorer_row_action`, `explorer_bulk_action` or `explorer_action` declares `"view": "table"`. It appears only on blueprints whose view lists it under `extensions`, so a generic extension never shows on blueprints it doesn't fit; tell your users which contributions to list, and where. See [Where actions appear](client.md#where-actions-appear). Other outlets don't take `view`.
 
@@ -399,6 +399,23 @@ views:
 ```
 
 Saving and publishing the blueprint check the field's value type and props against an enabled extension's declaration. An editor needs `client.attribute_editor`. While its extension is disabled, lacks that grant, fails or is still starting, the field uses its default control. See [Attribute editors](native.md#attribute-editors).
+
+## Configuration editors
+
+A release that declares [`configuration`](#configuration) may bring its own form for it, shown on the **Configuration** tab of its management page instead of the JSON editor, which stays one switch away:
+
+```json
+{
+  "id": "settings",
+  "version": 1,
+  "kind": "panel",
+  "artifact": "ui",
+  "outlet": "extension_configuration",
+  "title": "Settings"
+}
+```
+
+It must be `client_native`, version 1, and the release's only contribution at `extension_configuration`. It needs no capability: it is shown in any installation state, runs with no grants, and can only propose a configuration, which Attricat validates against the schema when the person saves. See [Configuration editors](native.md#configuration-editors).
 
 ## Form assists
 
