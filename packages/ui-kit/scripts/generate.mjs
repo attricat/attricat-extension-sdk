@@ -2,9 +2,11 @@
 // Generates the UI kit's Remote DOM elements and Preact components from the
 // vendored contract. Run `pnpm generate` after replacing
 // `contract/ui-kit-v1.schema.json`; the staleness test fails until you do.
+// It also writes the UI kit reference, docs/ui-kit.md.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { reference, referencePath } from './reference.mjs';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const contractPath = join(packageRoot, 'contract', 'ui-kit-v1.schema.json');
@@ -305,7 +307,8 @@ const main = () => {
   mkdirSync(generatedDir, { recursive: true });
   for (const [file, content] of Object.entries(generate(contract)))
     writeFileSync(join(generatedDir, file), content);
-  console.log(`Generated UI kit ${contract.version} into src/generated`);
+  writeFileSync(referencePath, reference(contract));
+  console.log(`Generated UI kit ${contract.version} into src/generated and docs/ui-kit.md`);
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

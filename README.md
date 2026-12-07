@@ -22,6 +22,24 @@ author's side of both:
 The Worker, Remote DOM, the DOM polyfill and the message port stay inside the
 SDK; extension code only registers components and uses hooks.
 
+## Guides
+
+How to write an extension, and every contract it relies on:
+
+| Guide | What it covers |
+| --- | --- |
+| [Build an extension](docs/build.md) | The parts of an extension, how they are packaged, and how to test one against a local workspace. Start here. |
+| [Manifest reference](docs/manifest.md) | Every field of `manifest.json`: capabilities, host permissions, contributions and declarations. |
+| [Server runtime](docs/server.md) | Server components: catalog events, catalog reads and writes, external calls, published events and webhooks. |
+| [Native UI](docs/native.md) | Tabs, panels, dialogs, settings and attribute editors drawn from UI kit components. |
+| [UI kit reference](docs/ui-kit.md) | Every UI kit element, with its props, events and limits. Generated from the contract. |
+| [Client contributions](docs/client.md) | Pages, panels and actions in sandboxed frames, table cells, and the catalog client API. |
+| [Operations and connectors](docs/operations.md) | Long-running, checkpointed operations for imports, exports and file transfers, with schedules and blueprint connector jobs. |
+| [Export connectors](docs/exports.md) | Keeping a marketplace or storefront in sync with the catalog. |
+
+Installing and managing extensions in a workspace is covered in the
+[Attricat documentation](https://docs.attricat.com/builders/extensions/).
+
 ## Declare a native artifact
 
 A release has at most one `client_native` artifact. Its `ui_kit` range says
@@ -279,8 +297,9 @@ The UI kit contract is defined in the Attricat core repository
 1. Copy it to `packages/ui-kit/contract/ui-kit-v1.schema.json` and update the
    source note in [`packages/ui-kit/README.md`](packages/ui-kit/README.md).
 2. Run `pnpm generate`. It rewrites `packages/ui-kit/src/generated/`
-   (`elements.ts`, `components.ts`, `version.ts`); the staleness test fails
-   until you do (or run `UPDATE=1 pnpm test`).
+   (`elements.ts`, `components.ts`, `version.ts`) and the
+   [UI kit reference](docs/ui-kit.md); the staleness test fails until you do
+   (or run `UPDATE=1 pnpm test`).
 3. Set `packages/ui-kit/package.json` `version` to the contract's `version`.
 4. `ATTRICAT_CORE_DIR=/path/to/attricat pnpm check-contract` confirms the copy;
    by default it looks at `../attricat/main`.
