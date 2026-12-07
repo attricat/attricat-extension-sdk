@@ -1,4 +1,4 @@
-// The README's examples, kept compiling and passing.
+// The examples of docs/native.md's SDK reference, kept compiling and passing.
 import { expect, it } from 'vitest';
 import { useState } from 'preact/hooks';
 import { Button, EmptyState, Stack, Text, TextField } from '@attricat/ui-kit';

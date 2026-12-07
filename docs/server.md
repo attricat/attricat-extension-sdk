@@ -50,7 +50,7 @@ let response = api::call("storage.get.v1", r#"{"key":"last-sync"}"#)?;
 
 The host checks the grant on every call, so a grant revoked while your code runs takes effect at its next call. A refused call returns an error such as `missing capability 'storage.extension'`, and an unknown name returns `unknown host operation`. JSON you send is limited to 64 KiB, and JSON the host answers with to 1 MiB.
 
-The Rust crate [`attricat-extension`](https://github.com/attricat/attricat-extension-sdk/tree/main/crates/attricat-extension) in the SDK repository types these JSON calls, including storage, catalog batches, network requests, and export mappings.
+The Rust crate [`attricat-extension`](../crates/attricat-extension) in this repository types these JSON calls, including storage, catalog batches, network requests, and export mappings. See [Typed calls in Rust](#typed-calls-in-rust).
 
 ### Which handler was called
 
@@ -59,6 +59,141 @@ A manifest names a `handler` for each event handler, command, and operation, but
 - **Commands** receive the command's `handler` as `request.handler`. Dispatch on it.
 - **Operations** receive the operation's `handler` as `request.operation-id`.
 - **Event handlers** receive only the event. Dispatch on `event.event-type`. If two event handlers subscribe to the same type, your component is called once for each with the same event.
+
+### Typed calls in Rust
+
+The `attricat-extension` crate names the host's `api.call` operations and types their JSON. It holds no WIT: your component generates its own bindings, and one line connects them.
+
+```toml
+[dependencies]
+attricat-extension = { git = "https://github.com/attricat/attricat-extension-sdk" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wit-bindgen = "0.63"
+```
+
+Pin a `rev` in a real extension. `attricat_extension::host!(attricat::host::api)` defines these functions in the calling module:
+
+| Function | Operations |
+| --- | --- |
+| `configuration()` | `configuration.get.v1` |
+| `secret(name)` | `secrets.get.v1` |
+| `storage()` | `storage.*.v1` |
+| `emit_event()` | `events.emit.v1` |
+| `network()` | `network.request.v2` |
+| `connections()` | `connections.*.v1` |
+| `mappings()` | `mappings.*.v1` |
+| `file_links()` | `files.link.v1` |
+| `connector_scope()` | `connector.scope.v1` |
+| `webhooks()` | `webhooks.receipt.get.v1` |
+
+`attricat_extension::read(&GeneratedHost, …)` types `attricat.read.v1`. `Batch`, `Intent` and `Scalar` build `attricat.command.v1` and `attricat-data.batch` requests. `decode` and `encode` handle the JSON of everything else. Inside an [operation run](operations.md), write through `attricat_data::batch(&batch.to_request())` instead of `api::call`, with the run's current `batch-key` as the batch key, and parse its answer with `decode`.
+
+This component, built for the `webhook-extension` world, receives signed order webhooks and upserts each order from its event handler, where catalog writes are allowed:
+
+```rust
+wit_bindgen::generate!({ path: "wit", world: "webhook-extension" });
+
+use attricat::host::outcomes::{Failure, Retry};
+use attricat_extension::{Batch, Intent, Received, Scalar, decode};
+use exports::attricat::host::{event_handler, webhook_receiver};
+use serde::Deserialize;
+use webhook_receiver::{KeptPayload, WebhookOutcome, WebhookReply, WebhookRequest};
+
+attricat_extension::host!(attricat::host::api);
+
+struct Component;
+export!(Component);
+
+impl webhook_receiver::Guest for Component {
+    // Runs while the sender waits: check, answer, keep. No catalog, no network.
+    fn receive(request: WebhookRequest) -> Result<WebhookOutcome, String> {
+        // One secret per endpoint, so one webhook serves several accounts.
+        let secret = secret(&format!("orders-{}", request.endpoint))?;
+        if !signed(&request, &secret) {
+            return Ok(WebhookOutcome { reply: reply(401), keep: None });
+        }
+        let delivery_id = request.headers.iter()
+            .find(|header| header.name == "x-delivery-id")
+            .map(|header| header.value.clone());
+        Ok(WebhookOutcome {
+            reply: reply(202),
+            keep: Some(KeptPayload {
+                payload: String::from_utf8(request.body).map_err(|e| e.to_string())?,
+                dedupe_key: delivery_id, // a resent delivery is kept once
+            }),
+        })
+    }
+}
+
+impl event_handler::Guest for Component {
+    fn handle_event(
+        event: event_handler::Event,
+        _delivery: event_handler::Delivery,
+    ) -> Result<(), Failure> {
+        let retry = |message| Failure::Retry(Retry { message, after_ms: None });
+        match Received::from_event(&event.event_type, &event.payload).map_err(retry)? {
+            Some(received) => store_order(&received).map_err(retry),
+            None => Ok(()),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Config { blueprint_id: String, blueprint_version: u64, order_number_attribute_id: String, context_id: String }
+#[derive(Deserialize)]
+struct Order { number: String, total: f64 }
+
+fn store_order(received: &Received) -> Result<(), String> {
+    let Some(receipt) = webhooks().receipt(&received.receipt_id)? else {
+        return Ok(()); // past retention
+    };
+    let order: Order = decode(&receipt.payload)?;
+    let config: Config = configuration()?;
+    // Upsert by the sender's order number, so a redelivery changes nothing.
+    let batch = Batch::new(&receipt.id, vec![Intent::upsert(
+        &format!("order-{}", order.number),
+        &config.blueprint_id,
+        config.blueprint_version,
+        &config.order_number_attribute_id,
+        &order.number,
+        &[Scalar::new("total", &config.context_id, order.total)],
+    )]);
+    attricat::host::api::call("attricat.command.v1", &batch.to_request()).map(drop)
+}
+
+fn reply(status: u16) -> WebhookReply {
+    WebhookReply { status, headers: vec![], body: String::new() }
+}
+
+fn signed(_request: &WebhookRequest, _secret: &str) -> bool {
+    todo!("check the sender's signature over request.body, e.g. an HMAC with `secret`")
+}
+
+// `command_handler::Guest` and `deferrable_operations::Guest` are implemented
+// too, returning errors, since the world exports them.
+```
+
+Its manifest declares the webhook, the event handler that receives `webhook.received.v1`, and the capabilities both use:
+
+```json
+{
+  "attricat": { "id": "acme.orders", "host_api": "^1.2" },
+  "permissions": ["webhooks.receive", "secrets.read", "events.subscribe",
+                  "configuration.read", "attricat.write"],
+  "artifacts": [{ "id": "server", "kind": "server_wasm", "path": "dist/server.wasm" }],
+  "server": {
+    "webhooks": [
+      { "id": "orders", "title": "Order notifications", "max_body_bytes": 131072 }
+    ],
+    "event_handlers": [
+      { "id": "orders", "event_types": ["webhook.received.v1"], "handler": "handle-event" }
+    ]
+  }
+}
+```
+
+Build it as described in [Build a server component](build.md#build-a-server-component).
 
 ## Handle catalog events
 
@@ -205,6 +340,29 @@ A component built for the 1.3 `command-extension` world handles commands through
 The host answers `422 extension_command_rejected` with `details { extension_id, rejection_code, reason }`, and a host-rendered action shows `reason` as written in its error toast. A rejection never quarantines the extension. A `fault`, a trap or a timeout is still answered with the generic `extension command failed`, without your text. A frame's `attricat.command` promise rejects without the reason either way, so a frame UI that should explain a refusal reports it inside the response.
 
 A command runs with the extension's grants, not the user's permissions. Check in your handler that the action makes sense for the record it names.
+
+### Form assist commands
+
+A [form assist](manifest.md#form-assists) calls one of your commands with the form's values and fills in what it proposes. In Rust, `form_assist::Context` reads that payload and `form_assist::Proposals` builds the answer, enforcing the limits on proposals and notes:
+
+```rust
+use attricat_extension::form_assist::{Context, Proposals};
+
+fn propose_price(payload: &str) -> Result<String, String> {
+    let context = Context::from_payload(payload)?;
+    let mut proposals = Proposals::new();
+    let quantity = context.number("quantity").unwrap_or(1.0);
+    if let Some(item) = context.targets("item").first() {
+        // Read the catalog with the extension's own grants (`attricat.read`).
+        let price = contract_price(&item.record_id, context.text("customer"))?;
+        proposals.propose_with_note("unit_price_net", price, "Contract price")?;
+        if quantity >= 100.0 && !context.edited("discount_percent") {
+            proposals.propose("discount_percent", 5)?;
+        }
+    }
+    proposals.to_json()
+}
+```
 
 ## Secrets
 

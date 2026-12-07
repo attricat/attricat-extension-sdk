@@ -174,7 +174,15 @@ Don't build for `wasm32-wasip1` or `wasm32-wasip2`: those targets import WASI in
 
 ## Package
 
-Build your artifacts, then create a zstd-compressed tar archive whose root contains `manifest.json`, every declared artifact path, and your icons:
+Build your artifacts, then run the SDK's packer:
+
+```sh
+pnpm exec attricat-pack
+```
+
+A project made with `acli extension new` runs it as `pnpm package`. It writes `dist/<attricat.id>-<version>.tar.zst` with the manifest, every declared artifact, your icons and `assets/`, and the build record each native UI bundle needs, and it refuses an archive with a missing artifact. See [the packer](native.md#the-packer) for its options.
+
+Without the SDK, create a zstd-compressed tar archive yourself. Its root contains `manifest.json`, every declared artifact path, each `client_native` artifact's `.build.json`, and your icons:
 
 ```text
 manifest.json

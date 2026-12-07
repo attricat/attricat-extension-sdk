@@ -99,7 +99,7 @@ import { attricatExtension } from '@attricat/extension/vite';
 export default defineConfig(attricatExtension({ entry: 'src/main.tsx' }));
 ```
 
-`attricat-pack` packs `manifest.json`, the bundle and its build record into the archive Attricat installs.
+`attricat-pack` packs `manifest.json`, the bundle and its build record into the archive Attricat installs. See [the preset](#the-vite-preset) and [the packer](#the-packer) for their options.
 
 Test a contribution with Vitest and the SDK's harness, which runs your component the way Attricat would and lets you check what it draws and which calls it makes:
 
@@ -112,6 +112,8 @@ const view = await renderContribution(Stock, {
   broker: { command: async () => ({ rows: [] }) },
 });
 ```
+
+See [the test harness](#the-test-harness) for everything `view` offers.
 
 While you develop against a local Attricat started with `ATTRICAT_DEVTOOLS=true`, `acli extension dev acme.inventory --build "pnpm build" --watch src` rebuilds on every change and swaps your Worker in the running server, without uploading a new release or granting permissions again. Open pages pick up the new build within 15 seconds.
 
@@ -156,6 +158,121 @@ register('formula', FormulaEditor);
 An input that sets `hideLabel` draws the field's label on its outline, at the size of the other fields, so the editor looks like any field on the page.
 
 Attricat checks each proposal against the attribute's type and constraints and saves it like any other field, with the person's own permissions: when they leave the field or press Enter. Escape restores the saved value. While your extension is disabled, lacks the grant, fails or is still starting, the field shows its default control, so a blueprint never depends on your extension being available. Editors are used only on the record page; Explorer tables keep using [table cells](manifest.md#table-cells).
+
+## SDK reference
+
+The details of `@attricat/extension` and `@attricat/ui-kit` that the sections above leave out. Install them as described in the [SDK README](../README.md#install).
+
+### Components and events
+
+```tsx
+import { useState } from 'preact/hooks';
+import { Button, EmptyState, Stack, Text, TextField } from '@attricat/ui-kit';
+import { register, useAttricat, useLocale, useOutletContext, type RecordTabContext } from '@attricat/extension';
+
+export const Summary = () => {
+  const { record_id } = useOutletContext<RecordTabContext>();
+  const locale = useLocale();
+  const attricat = useAttricat();
+  const [note, setNote] = useState<string>();
+
+  if (note === undefined)
+    return (
+      <EmptyState
+        title={locale === 'pl' ? 'Brak notatki' : 'No note yet'}
+        action={
+          <Button
+            onPress={async () => {
+              // A server command of this extension; its answer is yours to define.
+              const { note } = await attricat.command<{ note: string }>({
+                command_id: 'load-note',
+                payload: { record_id },
+              });
+              setNote(note);
+            }}
+          >
+            Load
+          </Button>
+        }
+      />
+    );
+  return (
+    <Stack gap="sm">
+      <Text tone="muted">{`Record ${record_id}`}</Text>
+      <TextField
+        label="Note"
+        value={note}
+        onChange={({ value }) => setNote(value)}
+        onSubmit={({ value }) =>
+          attricat.command({ command_id: 'save-note', payload: { record_id, note: value } })
+        }
+      />
+    </Stack>
+  );
+};
+
+register('summary', Summary);
+```
+
+- **`register(id, Component)`** at module top level, once per native contribution in the manifest. The SDK announces the registered IDs to Attricat after the module has run; later registrations are ignored.
+- **Events**: `onX` props receive Attricat's payload, not a DOM event: `onPress()`, `onChange({ value })` or `onChange({ checked })`, `onSubmit({ value })`, `onRowPress({ id })`.
+- **Slots**: pass the slotted element as a prop (`<EmptyState action={<Button …/>} />`) or as a child with `slot="action"`. Only UI kit elements are drawn: plain HTML tags, unknown props and text outside text elements (`Text`, `Heading`, `Button`, `Badge`, `Link`) are dropped.
+- **Methods**: elements that declare `focus` expose it on their ref (`ref.current?.focus()`).
+- **Errors**: an error while rendering one contribution stops only that contribution.
+
+### Hook types
+
+- `useOutletContext<T>()` has a type for each outlet: `RecordTabContext`, `BlueprintRevisionContext`, `ActionContext` and `AttributeEditorContext`.
+- `useConfiguration<T>()` and `useEditor<Props>()` take the shape of your configuration or of the editor's declared `props`.
+- Every `useAttricat()` call that Attricat refuses rejects with an `Error`.
+- `useEditor()` returns `{ value, attribute, props, required, readOnly, errors, recordId, contextId, propose(value) }`. `propose` sends `{ value }`.
+
+### The Vite preset
+
+`attricatExtension({ entry, outFile = 'dist/ui.js', budgetBytes = 1048576, uiKitVersion?, minify = true })`, from `@attricat/extension/vite`, returns a full Vite config that builds **one self-contained classic script** (IIFE). Attricat starts it as a classic Worker from a `blob:` URL, so there is no ES module syntax, no code splitting and nothing loaded at run time. The preset:
+
+- aliases `react` and `react-dom` to `preact/compat` and deduplicates Preact;
+- fails the build when the script exceeds `budgetBytes` (Attricat accepts at most 1 MiB) or imports stylesheets or assets;
+- writes `<outFile>.build.json` with the version of the installed `@attricat/ui-kit`, such as `{"ui_kit":"1.0.0"}`. Attricat requires this file beside every `client_native` artifact.
+
+A minimal bundle (Preact, Remote DOM, the runtime and the UI kit) is about 88 kB minified.
+
+### The test harness
+
+```tsx
+import { expect, it } from 'vitest';
+import { renderContribution } from '@attricat/extension/testing';
+import { Summary } from './Summary';
+
+it('saves the note', async () => {
+  const view = await renderContribution(Summary, {
+    context: { context_version: 1, record_id: 'r1' },
+    broker: { command: ({ command_id }: { command_id: string }) => (command_id === 'load-note' ? { note: 'hello' } : null) },
+  });
+  await view.fire(view.getByText('Load'), 'press');
+  expect(view.getByLabel('Note').props.value).toBe('hello');
+  await view.fire(view.getByLabel('Note'), 'submit', { value: 'new' });
+  expect(view.calls.at(-1)).toEqual({
+    method: 'command',
+    payload: { command_id: 'save-note', payload: { record_id: 'r1', note: 'new' } },
+  });
+  expect(view.warnings()).toEqual([]);
+});
+```
+
+`renderContribution(Component, { context, configuration, capabilities, locale, theme, uiKit, broker })` renders in-process the way the Worker runtime does, and collects the tree Attricat would receive. It returns:
+
+- `root`, `getByText` / `queryAllByText`, `getByElement` / `queryAllByElement`, `getByLabel` and `text(node)`, to find what was drawn;
+- `fire(element, event, payload)`, to act as the person;
+- `calls` (broker calls), `proposals()` (editor values) and `methodCalls`;
+- `update(init)`, `unmount()`, `settle()` and `debug()`;
+- `warnings()`, listing what Attricat would drop or not draw.
+
+`broker` is either a function `(method, payload) => answer` or a map from method to an answer or a function. A method missing from the map is refused. Prop values are not checked against their JSON Schema; Attricat does that. Run these tests in Vitest's `node` environment, which the preset's config sets.
+
+### The packer
+
+`attricat-pack [--root <dir>] [--out-dir <dir>]` reads `manifest.json` and writes `dist/<attricat.id>-<version>.tar.zst`. The archive holds the manifest, `README.md`, the icons and `assets/` when present, every declared artifact path, and each `client_native` artifact's `.build.json`. The packer refuses a missing artifact or build record, and a native artifact over 1 MiB. Add it to your scripts as `"package": "attricat-pack"`, not as `pack`, which is pnpm's own command. `pack({ root, outDir })` from `@attricat/extension/pack` does the same from code.
 
 ## Limits
 
