@@ -19,7 +19,7 @@ An extension is a `.tar.zst` archive with a `manifest.json` at its root and the 
 
 Prefer them in that order. **Declarative** contributions only describe what to show, so they cost nothing per record and always look like Attricat. **Native UI** lets your logic drive the screen while Attricat draws it with its own components: it follows the theme, the language and keyboard behavior of the rest of the app, and keeps its state when the context or theme changes. See [Native UI](native.md). **Frame UI** gives you a whole page to draw as you like, for workbenches and editors the UI kit cannot express. See [Client contributions](client.md).
 
-A reference extension, [`attricat-extension-example`](https://github.com/attricat/attricat-extension-example), shows all of these working together: it computes numeric attributes from formulas and generates PDF documents, with a workbench page, a record action, a table cell, a server event handler, and interactive operations. Its code is the best place to see a call used for real.
+A reference extension, [`attricat-extension-example`](https://github.com/attricat/attricat-extension-example), shows all of these working together: it computes numeric attributes from formulas, generates PDF documents and exports listings to Shopify, Amazon and Allegro mocks, with a workbench page, a record action, a table cell, a server event handler, and interactive operations. Its code is the best place to see a call used for real.
 
 ## Start a project
 

@@ -225,7 +225,7 @@ Pass `record_ids` for given records, or `status` for the records with that expor
 
 You don't need a real shop to test an exporter. On a local server with `ATTRICAT_DEVTOOLS=true`, [`EXTENSION_DEV_EGRESS_RESOLVE` and `EXTENSION_DEV_EGRESS_CA_FILE`](https://docs.attricat.com/reference/configuration/#extensions) send requests for chosen hosts to a local mock.
 
-[`examples/marketplace-export`](https://github.com/attricat/attricat/tree/main/examples/marketplace-export) in the Attricat repository has a working test exporter for Shopify, Amazon, and Allegro, a mock of their APIs that can inject throttling and failures, and an end-to-end script. Start from it when you write your own.
+The [reference extension](https://github.com/attricat/attricat-extension-example) has a working test exporter for Shopify, Amazon, and Allegro in `server/component/src/marketplace/`, and in `e2e/marketplace/` a mock of their APIs that can inject throttling and failures and an end-to-end script. Start from it when you write your own.
 
 ## Design notes
 
