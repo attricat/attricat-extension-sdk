@@ -1,7 +1,7 @@
 import { createContext } from 'preact';
 import { useContext, useMemo } from 'preact/hooks';
 import type { AttricatClient } from './client.js';
-import type { AttributeEditorContext } from './contexts.js';
+import type { AttributeEditorContext, ConfigurationEditorContext } from './contexts.js';
 import { brokerMethods, type ColorMode, type NativeMountInit, type Requester } from './protocol.js';
 
 /** One mount's state, as its components see it. */
@@ -32,7 +32,10 @@ export const useLocale = () => useMount().init.locale;
 /** The host theme. */
 export const useTheme = (): { color_mode: ColorMode } => useMount().init.theme;
 
-/** The installation configuration (needs `configuration.read`). */
+/**
+ * The saved installation configuration (needs `configuration.read`). A
+ * configuration editor reads its draft with `useConfigurationEditor` instead.
+ */
 export const useConfiguration = <T = unknown>() => useMount().init.configuration as T;
 
 /** The capabilities this contribution holds. */
@@ -80,6 +83,47 @@ export const useEditor = <Props = Record<string, unknown>>(): Editor<Props> => {
     errors: context.errors ?? [],
     recordId: context.record_id,
     contextId: context.context_id,
+    propose,
+  };
+};
+
+/** A configuration editor's draft and how to change it. */
+export type ConfigurationEditor<Configuration = Record<string, unknown>> = {
+  /** The draft; the saved configuration until someone changes it. */
+  configuration: Configuration;
+  /** The manifest's configuration schema. */
+  schema: Record<string, unknown> | null;
+  readOnly: boolean;
+  /** Why the last save was refused. */
+  errors: string[];
+  /**
+   * Proposes the whole next configuration. The host replaces the draft with
+   * it and saves it, after validating it against the schema, when the person
+   * chooses Save.
+   */
+  propose(configuration: Configuration): Promise<void>;
+};
+
+/**
+ * The installation's configuration, for the `extension_configuration` outlet.
+ * The host owns saving and the JSON editor beside it; the editor proposes.
+ */
+export const useConfigurationEditor = <
+  Configuration = Record<string, unknown>,
+>(): ConfigurationEditor<Configuration> => {
+  const { init, request } = useMount();
+  const context = init.context as ConfigurationEditorContext;
+  const propose = useMemo(
+    () => async (configuration: Configuration) => {
+      await request(brokerMethods.configurationPropose, { configuration });
+    },
+    [request],
+  );
+  return {
+    configuration: (context.configuration ?? {}) as Configuration,
+    schema: context.schema,
+    readOnly: context.read_only,
+    errors: context.errors ?? [],
     propose,
   };
 };

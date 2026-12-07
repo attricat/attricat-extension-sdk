@@ -5,11 +5,13 @@ export {
   useAttricat,
   useCapabilities,
   useConfiguration,
+  useConfigurationEditor,
   useEditor,
   useLocale,
   useOutletContext,
   useTheme,
   useUiKitVersion,
+  type ConfigurationEditor,
   type Editor,
 } from './hooks.js';
 export type * from './client.js';

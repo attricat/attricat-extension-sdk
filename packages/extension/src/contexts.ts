@@ -27,6 +27,23 @@ export type AttributeEditorContext = {
   props: Record<string, unknown>;
 };
 
+/**
+ * A configuration editor's context (`extension_configuration`): the draft the
+ * management page's Configuration tab holds, which the person may also edit
+ * as JSON.
+ */
+export type ConfigurationEditorContext = {
+  context_version: 1;
+  /** The draft: the last one that parsed while JSON is being typed. */
+  configuration: unknown;
+  /** The manifest's configuration schema. */
+  schema: Record<string, unknown> | null;
+  /** True for a viewer who may not change the configuration. */
+  read_only: boolean;
+  /** Why the last save was refused, translated for the viewer. */
+  errors: string[];
+};
+
 /** A blueprint revision's panels (`blueprint_panel`, `blueprint_detail_panel`, `blueprint_publish_check`). */
 export type BlueprintRevisionContext = {
   context_version: 1;
