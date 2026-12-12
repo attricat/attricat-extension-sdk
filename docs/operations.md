@@ -169,11 +169,18 @@ Host API 1.1 adds versions that fit marketplace and cloud storage uploads:
 - A v2 delivery can upload a completed input artifact of the run as well as an output.
 - `transfer.open-record-file({"record_id", "file_id", "variant"?})` copies a file a live record references, up to 16 MiB, into an input artifact of the run and returns its artifact ID, so you can upload it directly. `variant` picks an image variant instead of the original. Records that share a file get the same artifact. It needs `attricat.read`, `attricat.files.read`, and `artifacts.read`. Connector runs can only open files of the records they export and of the live records those link to (the related records `page-v2` expands), and interactive runs only of their selection.
 
-To keep a fetched document on a record, such as an invoice PDF, attach the input artifact to one of the record's file attributes with `api.call("files.attach.v1", …)`:
+To keep a document on a record, attach an artifact of the run to one of the record's file attributes with `api.call("files.attach.v1", …)`:
 
 ```json
 { "record_id": "…", "attribute_code": "invoice_pdf", "context_id": null, "artifact_id": "…", "filename": "FV 1/11/2026.pdf" }
 ```
+
+`artifact_id` names either kind of artifact, up to 16 MiB:
+
+- a completed input artifact, such as an invoice PDF fetched with `transfer.fetch-input`;
+- an output the run produced, such as a datasheet or an offer it rendered: pass the ID `artifacts.finalize-output(name)` returns. The output must be finalized first. Attaching an output needs no network permission.
+
+Input and output IDs never collide, so the request does not say which kind it is. Only artifacts of the current run can be attached. The attached file is a copy with its own storage: it stays on the record after the run's output expires.
 
 A `/` or `\` in the name becomes `_`, so this file is stored as `FV 1_11_2026.pdf`. It returns `{"file": {id, filename, mime_type, byte_size, sha256, status}, "replayed": false}`. The file's type comes from its contents and must be one the attribute accepts; a one-file attribute's file is replaced, and a many-file attribute gets one more. When the attribute already holds a file with the same contents and name, the call returns that file with `"replayed": true` and writes nothing, so a retried batch attaches it once. It works only during an operation run and needs `attricat.write` and `artifacts.read`. A selection run attaches only to its selected records, as the user who started it, who needs `records.write`; connector and blueprint runs cannot attach files; other runs write as the extension.
 
