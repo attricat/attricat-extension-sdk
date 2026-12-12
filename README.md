@@ -17,7 +17,7 @@ inbound webhooks run on the server as one WebAssembly component.
 | [`@attricat/extension`](packages/extension) (0.1.4) | `register()`, the hooks, the Worker runtime, the Vite preset (`/vite`), the packer (`attricat-pack`, `/pack`) and the test harness (`/testing`). |
 | [`@attricat/frame-theme`](packages/frame-theme) (0.1.0) | Design tokens, an MUI theme and light/dark helpers for Frame UI (`client_frame`) contributions. |
 | [`attricat-extension`](crates/attricat-extension) (Rust) | Typed calls to the host for server components: storage, batches, network, export mappings, form assists. |
-| [`wit/`](wit) | Every released `attricat:host` server ABI (1.0.0–1.3.0), to generate a server component's bindings from. |
+| [`wit/`](wit) | Every released `attricat:host` server ABI (1.0.0–1.4.0), to generate a server component's bindings from. |
 
 The Worker, Remote DOM, the DOM polyfill and the message port stay inside the
 SDK; extension code only registers components and uses hooks.

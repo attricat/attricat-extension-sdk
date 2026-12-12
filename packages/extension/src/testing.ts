@@ -32,6 +32,10 @@ export type RenderOptions = {
   configuration?: unknown;
   capabilities?: readonly string[];
   locale?: string;
+  /** The viewer's number format; follows `locale` when left out. */
+  formatLocale?: string;
+  /** The zone instants are shown in; the runtime's own when left out. */
+  timeZone?: string;
   theme?: { color_mode: ColorMode };
   uiKit?: string;
   broker?: TestBroker;
@@ -67,6 +71,8 @@ export const renderContribution = async (
     configuration = null,
     capabilities = [],
     locale = 'en',
+    formatLocale,
+    timeZone,
     theme = { color_mode: 'light' },
     uiKit = UI_KIT_VERSION,
     broker,
@@ -79,6 +85,8 @@ export const renderContribution = async (
     configuration,
     capabilities,
     locale,
+    ...(formatLocale !== undefined && { format_locale: formatLocale }),
+    ...(timeZone !== undefined && { time_zone: timeZone }),
     theme,
     ui_kit: uiKit,
   };

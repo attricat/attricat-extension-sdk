@@ -13,7 +13,15 @@ export type NativeMountInit = {
   context: Record<string, unknown>;
   configuration: unknown;
   capabilities: readonly string[];
+  /** The viewer's interface language, such as `en` or `pl`. */
   locale: string;
+  /**
+   * BCP 47 locale whose conventions format numbers, such as `pl-PL`. Hosts
+   * older than the viewer's number format preference leave it out.
+   */
+  format_locale?: string;
+  /** IANA zone instants are shown in; the same older hosts leave it out. */
+  time_zone?: string;
   theme: { color_mode: ColorMode };
   ui_kit: string;
 };

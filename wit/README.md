@@ -10,7 +10,8 @@ component's `wit/` directory and generate bindings from it, for example with
 `wit_bindgen::generate!({ path: "wit", world: "outcome-extension" })`, the
 1.2 `webhook-extension` world to also receive inbound webhooks, or the 1.3
 `command-extension` world for commands that can refuse with a message for the
-person who invoked them. A
+person who invoked them. Since 1.4 every world also imports `viewer`, which
+tells a command how that person reads numbers and time. A
 component must import nothing but `attricat:host` at that version.
 
 `pnpm check-wit` compares these files with a core checkout

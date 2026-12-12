@@ -79,6 +79,8 @@ The hooks give each mounted contribution what it needs:
 | --- | --- |
 | `useOutletContext<T>()` | The outlet's context, for example the record or blueprint revision. It updates in place when the context changes. |
 | `useLocale()` | The viewer's language, such as `en` or `pl`. Localize your own text with it. |
+| `useFormatLocale()` | The locale whose conventions format numbers for the viewer, such as `pl-PL`: their number format preference, otherwise their language. Pass it to `Intl.NumberFormat`; keep values you send to Attricat plain. |
+| `useTimeZone()` | The IANA zone Attricat shows instants in for the viewer, such as `Europe/Warsaw`. Pass it as `timeZone` to `Intl.DateTimeFormat`. |
 | `useTheme()` | `{ color_mode: 'light' \| 'dark' }`. You rarely need it: Attricat already draws your components in the current mode. |
 | `useConfiguration()` | The installation's saved configuration, when the extension has `configuration.read`. |
 | `useCapabilities()` | The capabilities granted to the extension. |
@@ -296,7 +298,7 @@ it('saves the note', async () => {
 });
 ```
 
-`renderContribution(Component, { context, configuration, capabilities, locale, theme, uiKit, broker })` renders in-process the way the Worker runtime does, and collects the tree Attricat would receive. It returns:
+`renderContribution(Component, { context, configuration, capabilities, locale, formatLocale, timeZone, theme, uiKit, broker })` renders in-process the way the Worker runtime does, and collects the tree Attricat would receive. It returns:
 
 - `root`, `getByText` / `queryAllByText`, `getByElement` / `queryAllByElement`, `getByLabel` and `text(node)`, to find what was drawn;
 - `fire(element, event, payload)`, to act as the person;

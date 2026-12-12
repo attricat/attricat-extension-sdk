@@ -29,6 +29,23 @@ export const useOutletContext = <T = Record<string, unknown>>() =>
 /** The viewer's language, such as `en` or `pl`. */
 export const useLocale = () => useMount().init.locale;
 
+/**
+ * The BCP 47 locale whose conventions format numbers for the viewer, such as
+ * `pl-PL`: their number format preference, otherwise their language. Pass it
+ * to `Intl.NumberFormat`, and keep values you send to Attricat plain.
+ */
+export const useFormatLocale = () => {
+  const { format_locale, locale } = useMount().init;
+  return format_locale ?? locale;
+};
+
+/**
+ * The IANA zone Attricat shows instants in for the viewer, such as
+ * `Europe/Warsaw`: their time zone preference, otherwise the browser's.
+ */
+export const useTimeZone = () =>
+  useMount().init.time_zone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 /** The host theme. */
 export const useTheme = (): { color_mode: ColorMode } => useMount().init.theme;
 

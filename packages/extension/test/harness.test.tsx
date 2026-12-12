@@ -5,9 +5,11 @@ import {
   useAttricat,
   useConfigurationEditor,
   useEditor,
+  useFormatLocale,
   useLocale,
   useOutletContext,
   useTheme,
+  useTimeZone,
 } from '../src/index.js';
 import { renderContribution } from '../src/testing.js';
 
@@ -38,6 +40,21 @@ describe('renderContribution', () => {
     expect(view.warnings()).toEqual([]);
     await view.unmount();
     expect(view.root.children).toEqual([]);
+  });
+
+  it('gives the number format and time zone, with their fallbacks', async () => {
+    const Amount = () => (
+      <Text>{`${new Intl.NumberFormat(useFormatLocale()).format(2.5)} ${useTimeZone()}`}</Text>
+    );
+    const view = await renderContribution(Amount, {
+      formatLocale: 'pl-PL',
+      timeZone: 'Europe/Warsaw',
+    });
+    expect(view.getByText('2,5 Europe/Warsaw')).toBeDefined();
+    // A host that sends neither: numbers follow the language.
+    const older = await renderContribution(Amount, { locale: 'de' });
+    const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(older.getByText(`2,5 ${zone}`)).toBeDefined();
   });
 
   it('records broker calls and answers them from the broker', async () => {

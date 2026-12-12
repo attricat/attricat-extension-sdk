@@ -29,7 +29,7 @@ export const mount = (root, attricat) => {
 };
 ```
 
-The frame stays mounted when the user switches context or theme. Listen for the change events and update, and throw away any work that belonged to the previous context.
+The frame stays mounted when the user switches context, theme, language, number format, or time zone. Listen for the change events and update, and throw away any work that belonged to the previous context.
 
 ## The `attricat` API
 
@@ -37,6 +37,7 @@ The frame stays mounted when the user switches context or theme. Listen for the 
 | --- | --- | --- |
 | `attricat.context` | | Identifiers for the outlet, such as `record_id` and `context_id`. Only the fields documented for the outlet are present. |
 | `attricat.theme` | | `{ color_mode: 'light' \| 'dark' }`. The frame's `color-scheme` is set to match before `mount`, so system colors like `Canvas` and `CanvasText` follow it. |
+| `attricat.locale` | | `{ language, format_locale, time_zone }`: the viewer's interface language (`pl`), the locale whose conventions format numbers (`pl-PL`), and the IANA zone instants are shown in (`Europe/Warsaw`). Each is the value in effect, the viewer's preference or Attricat's fallback. The frame's `lang` is set to `language` before `mount`. |
 | `attricat.configuration` | `configuration.read` | The installation configuration. |
 | `attricat.request(path)` | `attricat.read` | `GET` one of `/api/records`, `/api/v1/records/<uuid>`, or `/api/blueprints/<uuid>/versions/<n>`. Responses are limited to 1 MiB. Revision reads in `blueprint_attribute_configuration` are limited to that outlet's blueprint revision. |
 | `attricat.command({ command_id, payload })` | `client.commands` | Calls one of the extension's declared server commands. |
@@ -53,6 +54,7 @@ The frame stays mounted when the user switches context or theme. Listen for the 
 | --- | --- | --- |
 | `attricat:context-changed.v1` | `client.events` | At start and whenever the outlet's context changes. |
 | `attricat:theme-changed.v1` | | Whenever the user switches between light and dark. |
+| `attricat:locale-changed.v1` | | After `mount` and whenever the viewer's language, number format, or time zone changes. |
 
 The frame has no other members. In particular it has no `fetch` to the API, no access to the browser URL, and no way to call another extension.
 

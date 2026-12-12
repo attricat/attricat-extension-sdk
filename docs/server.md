@@ -6,7 +6,7 @@ Server-side extension code is a WebAssembly **component** declared as a `server_
 
 ## Host API version
 
-The host interface is the WIT package `attricat:host@1.3.0`, published as `wit/attricat-host-1.3.0.wit` in the [attricat-extension-sdk](https://github.com/attricat/attricat-extension-sdk) repository with every other released version. Set `attricat.host_api` in your manifest to a range that accepts it, such as `">=1.0.0, <2.0.0"`, `"^1.1"`, `"^1.2"` or `"^1.3"`. Every release with such a range can use every feature: event handlers, commands, typed reads and writes, scoped configuration, every kind of [operation](operations.md), [inbound webhooks](#receive-webhooks), and all client outlets. If your component uses anything added in 1.1, 1.2 or 1.3, declare `"^1.1"`, `"^1.2"` or `"^1.3"`, so an older host refuses the package instead of failing at run time.
+The host interface is the WIT package `attricat:host@1.4.0`, published as `wit/attricat-host-1.4.0.wit` in the [attricat-extension-sdk](https://github.com/attricat/attricat-extension-sdk) repository with every other released version. Set `attricat.host_api` in your manifest to a range that accepts it, such as `">=1.0.0, <2.0.0"`, `"^1.1"`, `"^1.2"`, `"^1.3"` or `"^1.4"`. Every release with such a range can use every feature: event handlers, commands, typed reads and writes, scoped configuration, every kind of [operation](operations.md), [inbound webhooks](#receive-webhooks), and all client outlets. If your component uses anything added in 1.1, 1.2, 1.3 or 1.4, declare `"^1.1"`, `"^1.2"`, `"^1.3"` or `"^1.4"`, so an older host refuses the package instead of failing at run time.
 
 Build your component against one of these worlds:
 
@@ -338,6 +338,10 @@ The client calls `attricat.command({ command_id: 'recalculate', payload: { recor
 A component built for the 1.3 `command-extension` world handles commands through `commands`. Its request also carries `locale`, the language of the person who invoked the command, such as `pl` (empty when unknown). To refuse with an explanation, return `rejected { code, message }`: `code` is a snake_case identifier for programs and `message` is for the person, so write it in `locale` when you can.
 
 The host answers `422 extension_command_rejected` with `details { extension_id, rejection_code, reason }`, and a host-rendered action shows `reason` as written in its error toast. A rejection never quarantines the extension. A `fault`, a trap or a timeout is still answered with the generic `extension command failed`, without your text. A frame's `attricat.command` promise rejects without the reason either way, so a frame UI that should explain a refusal reports it inside the response.
+
+### Matching the person's number format and time zone
+
+Since 1.4, any command handler can call the `viewer` import. `viewer.locale()` returns `{ language, format-locale, time-zone }` for the person who invoked the command: their interface language (`pl`), the BCP 47 locale whose conventions format numbers (`pl-PL`), and the IANA zone Attricat shows instants in (`Europe/Warsaw`). A member is empty when Attricat doesn't know it, and the call returns `none` in an event, an operation batch or a webhook, where nobody is waiting. Use it for text a person reads, such as an answer or a rejection message, and keep the numbers and instants you store or send to Attricat plain.
 
 A command runs with the extension's grants, not the user's permissions. Check in your handler that the action makes sense for the record it names.
 
