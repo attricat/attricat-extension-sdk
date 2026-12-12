@@ -58,6 +58,7 @@ export const brokerMethods = {
   operationsStart: 'operations.start',
   navigate: 'navigate',
   notify: 'notify',
+  recordsPick: 'records.pick',
   refresh: 'refresh',
   editorPropose: 'editor.propose',
   configurationPropose: 'configuration.propose',

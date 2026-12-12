@@ -14,6 +14,26 @@ export type StartOperationRequest = {
   idempotency_key: string;
 };
 export type RunReference = { run_id: string };
+
+/** What the host's record picker asks the person (host API 1.5). */
+export type RecordPickRequest = {
+  /** The dialog's title, at most 120 characters; the host's own by default. */
+  title?: string;
+  /** A blueprint code to restrict the picker to; without it the person picks a blueprint first. */
+  blueprint?: string;
+  /** Also asks which context the record is seen from. */
+  context?: boolean;
+};
+/** The record the person chose in the host's record picker. */
+export type RecordPick = {
+  record_id: string;
+  /** The record's blueprint, at the revision the record belongs to. */
+  blueprint: { id: string; code: string; version: number; name: string };
+  /** The record's display label, as Attricat shows it. */
+  label: string;
+  /** Present only when the request asked for a context. */
+  context_id?: string;
+};
 export type ArtifactReference = { run_id: string; artifact_id: string };
 
 /**
@@ -37,6 +57,14 @@ export interface AttricatClient {
   navigate(detail: { record_id: string; tab?: string }): Promise<void>;
   /** Shows a host notification (needs `client.notification`). */
   notify(detail: { message: string; severity?: NotificationSeverity }): Promise<void>;
+  records: {
+    /**
+     * Asks the person to choose a record in Attricat's own picker (needs
+     * `client.records.pick`). Resolves to `null` when they cancel. Read the
+     * record with `request('/api/v1/records/' + record_id)`.
+     */
+    pick(detail?: RecordPickRequest): Promise<RecordPick | null>;
+  };
   /** Reloads the current record's views (needs `client.refresh`). */
   refresh(detail?: { target: 'current_record' }): Promise<void>;
   /** Action dialogs only. */
@@ -66,6 +94,9 @@ export const createClient = (request: Requester): AttricatClient => {
     }),
     navigate: (detail: unknown) => call<void>(brokerMethods.navigate, detail),
     notify: (detail: unknown) => call<void>(brokerMethods.notify, detail),
+    records: Object.freeze({
+      pick: (detail: unknown = {}) => call<RecordPick | null>(brokerMethods.recordsPick, detail),
+    }),
     refresh: (detail: unknown = { target: 'current_record' }) =>
       call<void>(brokerMethods.refresh, detail),
     dialog: Object.freeze({ close: () => call<void>(brokerMethods.dialogClose, {}) }),

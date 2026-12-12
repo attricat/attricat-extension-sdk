@@ -44,6 +44,7 @@ The frame stays mounted when the user switches context, theme, language, number 
 | `attricat.storage.get/set/delete/list(…)` | `storage.extension` | The extension's key-value storage. `set` and `delete` accept `expected_revision`. |
 | `attricat.navigate({ record_id, tab? })` | `client.navigation` | Opens a record page, or with `tab` one of your record tabs on it. |
 | `attricat.notify({ message, severity })` | `client.notification` | Shows a host notification. `severity` is optional: `success`, `info`, `warning`, or `error`. A message longer than 512 characters is refused. |
+| `attricat.records.pick({ title?, blueprint?, context? })` | `client.records.pick` | Opens Attricat's record picker and resolves to the record the person chose, or `null` when they cancel. See [Asking for a record](#asking-for-a-record). Host API 1.5. |
 | `attricat.refresh({ target: 'current_record' })` | `client.refresh` | Reloads the current record's views after your command changed it. Available in record page outlets. |
 | `attricat.dialog.close()` | `client.action_dialog` | Closes the dialog. Available only inside an action dialog; the host opens dialogs when the user chooses an [action](#actions). |
 | `attricat.operations.start({ operation_id, input, idempotency_key })` | `client.operations.start` | Starts an [interactive operation](operations.md#interactive-operations) for the records of the action that opened the dialog and resolves to `{ run_id }`. Available only in an action dialog. |
@@ -55,6 +56,25 @@ The frame stays mounted when the user switches context, theme, language, number 
 | `attricat:context-changed.v1` | `client.events` | At start and whenever the outlet's context changes. |
 | `attricat:theme-changed.v1` | | Whenever the user switches between light and dark. |
 | `attricat:locale-changed.v1` | | After `mount` and whenever the viewer's language, number format, or time zone changes. |
+
+### Asking for a record
+
+A frame can't list or search records. To let someone choose one, call `attricat.records.pick`: Attricat draws its own picker, searches in the person's session, and hands you only the record they chose. Native UI has the same call on its client.
+
+```js
+const pick = await attricat.records.pick({
+  title: 'Preview with a record', // 1–120 characters; default "Choose a record"
+  blueprint: 'product',           // a blueprint code; omit it to let the person pick a blueprint first
+  context: true,                  // also ask for a context; default false
+});
+if (pick) {
+  const record = await attricat.request(`/api/v1/records/${pick.record_id}`);
+}
+```
+
+It resolves to `{ record_id, blueprint: { id, code, version, name }, label, context_id? }`. `version` is the revision the record belongs to, `label` is the record's display label as Attricat shows it, and `context_id` is there only when you asked for a context. It resolves to `null` when the person cancels, presses Escape, or clicks outside the dialog; focus returns to your frame.
+
+The picker offers only blueprints whose records the person may read, and only records they may read. The call rejects, without opening anything, when `blueprint` is unknown or the person may not read its records, when the request has other keys or a title over 120 characters, and while another picker is open. Reading the record needs `attricat.read`. Values resolved in a context aren't readable through `request` yet.
 
 The frame has no other members. In particular it has no `fetch` to the API, no access to the browser URL, and no way to call another extension.
 

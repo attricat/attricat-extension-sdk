@@ -86,6 +86,7 @@ List capabilities in `permissions` or `optional_permissions`. Each one allows a 
 | `client.commands` | Calling the extension's server commands from its UI. |
 | `client.navigation` | Navigating the user to a record. |
 | `client.notification` | Showing a notification. |
+| `client.records.pick` | Asking the person to choose a record in Attricat's picker. Low risk: the extension learns only the record the person chose, and only one they may read. Host API 1.5. |
 | `client.refresh` | Refreshing the current record after a change. |
 | `client.events` | Receiving context-change events in the frame. |
 | `client.operations.start` | Starting the extension's interactive operations for the frame's selection. |

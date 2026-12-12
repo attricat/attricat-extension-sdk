@@ -11,7 +11,8 @@ component's `wit/` directory and generate bindings from it, for example with
 1.2 `webhook-extension` world to also receive inbound webhooks, or the 1.3
 `command-extension` world for commands that can refuse with a message for the
 person who invoked them. Since 1.4 every world also imports `viewer`, which
-tells a command how that person reads numbers and time. A
+tells a command how that person reads numbers and time. 1.5 changes only
+the client API (`records.pick`), so its WIT is 1.4's under a new version. A
 component must import nothing but `attricat:host` at that version.
 
 `pnpm check-wit` compares these files with a core checkout
