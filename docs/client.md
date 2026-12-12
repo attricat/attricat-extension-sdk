@@ -211,6 +211,25 @@ A command's response can tell Attricat what to do next; other fields are ignored
 
 Attricat shows that a command is running and, if it fails, which action failed. An operation action, or a dialog, that starts a run gets a notification when the run ends, and the run's records are reloaded.
 
+### Actions the agent runs
+
+With the `agent.actions` capability, the workspace's AI agent can run your command and operation actions when a user asks it to. You declare nothing else: the agent sees the actions Attricat would offer that user for the records, and the user approves each run. List the capability under `optional_permissions`, so a workspace can withdraw the agent without disabling your extension.
+
+The agent is offered an action for 1 to 50 saved records of one blueprint revision when:
+
+- the action's outlet is `record_action`, `record_header_action` or `explorer_row_action` and there is one record, or it is `explorer_bulk_action`;
+- a view of the records' blueprint lists it;
+- its `when` holds for every record. Attricat judges every condition here, including tags.
+
+A toolbar action (`explorer_action`) and a badge action (`record_attribute_action`) are never offered. A dialog action, and an operation action that `accepts` a file, are shown to the agent as ones only a person can use, so it can point the user to them. The states your [field notes](#field-notes) give an action are not consulted.
+
+The approval shows your action's `title`, your extension's name, the records and your `confirm.message`. The agent chooses actions by title, so a title should say what the action does.
+
+- A **command** action receives the same action context as in the app, with the action's own `outlet` and the conversation's language as `locale`. The user needs permission to edit records across the workspace, as for any command. The agent reads your response's `notification` (the first 500 characters of its message) and `navigate.record_id`; put the outcome a person needs in the notification, because `refresh`, `download`, `open_dialog` and `navigate.route` do nothing without the app. A [rejection](server.md#refusing-a-command) reaches the agent with its code and message.
+- An **operation** action starts the run with the manifest's `input`, as in the app. The run belongs to the user and appears under **Profile → Extension runs**. The agent reads its status, your progress report and the names of its outputs, so report `outcome` and failed `results` as you would for the app.
+
+Treat a run the agent started like any other: Attricat checks the user's access to every record on each host call, and nothing tells your component that an agent chose the action.
+
 ### Action dialog
 
 | Outlet | Kind | Capability | Context |

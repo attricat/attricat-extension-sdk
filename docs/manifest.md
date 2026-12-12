@@ -92,6 +92,7 @@ List capabilities in `permissions` or `optional_permissions`. Each one allows a 
 | `client.operations.read` | Listing the user's runs of this extension, reading them, and downloading their outputs. |
 | `client.operations.cancel` | Cancelling the user's runs of this extension. |
 | `client.files.upload` | Asking the user for a file when they choose an [action that accepts one](client.md#actions). |
+| `agent.actions` | Letting the workspace agent run the extension's command and operation actions for a user who approves each run. See [Actions the agent runs](client.md#actions-the-agent-runs). |
 
 ### Client placement
 
