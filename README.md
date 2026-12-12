@@ -17,6 +17,7 @@ inbound webhooks run on the server as one WebAssembly component.
 | [`@attricat/extension`](packages/extension) (0.1.4) | `register()`, the hooks, the Worker runtime, the Vite preset (`/vite`), the packer (`attricat-pack`, `/pack`) and the test harness (`/testing`). |
 | [`@attricat/frame-theme`](packages/frame-theme) (0.1.0) | Design tokens, an MUI theme and light/dark helpers for Frame UI (`client_frame`) contributions. |
 | [`attricat-extension`](crates/attricat-extension) (Rust) | Typed calls to the host for server components: storage, batches, network, export mappings, form assists. |
+| [`attricat-pdf`](crates/attricat-pdf) (Rust) | A PDF writer for server components: embedded Unicode fonts, drawing, JPEG images, wrapped text and tables, and documents written over several operation batches. See [PDF documents](docs/pdf.md). |
 | [`wit/`](wit) | Every released `attricat:host` server ABI (1.0.0–1.4.0), to generate a server component's bindings from. |
 
 The Worker, Remote DOM, the DOM polyfill and the message port stay inside the
@@ -51,6 +52,7 @@ How to write an extension, and every contract it relies on:
 | [Client contributions](docs/client.md) | Pages, panels and actions in sandboxed frames, table cells, and the catalog client API. |
 | [Operations and connectors](docs/operations.md) | Long-running, checkpointed operations for imports, exports and file transfers, with schedules and blueprint connector jobs. |
 | [Export connectors](docs/exports.md) | Keeping a marketplace or storefront in sync with the catalog. |
+| [PDF documents](docs/pdf.md) | Rendering PDFs in a server component with the `attricat-pdf` crate, and writing them as operation outputs. |
 
 Installing and managing extensions in a workspace is covered in the
 [Attricat documentation](https://docs.attricat.com/builders/extensions/).
@@ -92,6 +94,7 @@ pnpm typecheck
 pnpm check-contract   # vendored contract vs. the core repository (skips when absent)
 pnpm check-wit        # released WIT vs. the core repository
 cargo test --manifest-path crates/attricat-extension/Cargo.toml
+cargo test --manifest-path crates/attricat-pdf/Cargo.toml
 ```
 
 CI runs all of these against the core repository's `main`.
