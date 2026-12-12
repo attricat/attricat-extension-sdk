@@ -1,0 +1,23 @@
+[package]
+name = "attricat-pdf"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "A small PDF writer for Attricat extension server components: embedded Unicode fonts, vector drawing, JPEG images, wrapped text and tables."
+publish = false
+
+[features]
+default = ["plex", "serde"]
+# Bundles IBM Plex Sans (Regular, SemiBold) and IBM Plex Mono (Regular).
+plex = []
+# Makes `StreamState` serializable, to keep it in an operation checkpoint.
+serde = ["dep:serde"]
+
+[dependencies]
+miniz_oxide = "0.8"
+serde = { version = "1", features = ["derive"], optional = true }
+
+[dev-dependencies]
+serde_json = "1"
+
+[workspace]
