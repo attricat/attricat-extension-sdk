@@ -87,6 +87,7 @@ List capabilities in `permissions` or `optional_permissions`. Each one allows a 
 | `client.navigation` | Navigating the user to a record. |
 | `client.notification` | Showing a notification. |
 | `client.records.pick` | Asking the person to choose a record in Attricat's picker. Low risk: the extension learns only the record the person chose, and only one they may read. Host API 1.5. |
+| `client.blueprints.pick` | Asking the person to choose a blueprint in Attricat's picker. Low risk: the extension learns only the blueprint the person chose, and only one whose records they may read. Host API 1.6. |
 | `client.refresh` | Refreshing the current record after a change. |
 | `client.events` | Receiving context-change events in the frame. |
 | `client.operations.start` | Starting the extension's interactive operations for the frame's selection. |

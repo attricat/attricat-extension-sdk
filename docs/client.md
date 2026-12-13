@@ -45,6 +45,8 @@ The frame stays mounted when the user switches context, theme, language, number 
 | `attricat.navigate({ record_id, tab? })` | `client.navigation` | Opens a record page, or with `tab` one of your record tabs on it. |
 | `attricat.notify({ message, severity })` | `client.notification` | Shows a host notification. `severity` is optional: `success`, `info`, `warning`, or `error`. A message longer than 512 characters is refused. |
 | `attricat.records.pick({ title?, blueprint?, context? })` | `client.records.pick` | Opens Attricat's record picker and resolves to the record the person chose, or `null` when they cancel. See [Asking for a record](#asking-for-a-record). Host API 1.5. |
+| `attricat.blueprints.pick({ title? })` | `client.blueprints.pick` | Opens Attricat's blueprint picker and resolves to the blueprint the person chose, or `null` when they cancel. See [Reading a blueprint's attributes](#reading-a-blueprints-attributes). Host API 1.6. |
+| `attricat.blueprints.get({ id })` | `attricat.read` | A blueprint's current published revision, narrowed to its attributes. See [Reading a blueprint's attributes](#reading-a-blueprints-attributes). Host API 1.6. |
 | `attricat.refresh({ target: 'current_record' })` | `client.refresh` | Reloads the current record's views after your command changed it. Available in record page outlets. |
 | `attricat.dialog.close()` | `client.action_dialog` | Closes the dialog. Available only inside an action dialog; the host opens dialogs when the user chooses an [action](#actions). |
 | `attricat.operations.start({ operation_id, input, idempotency_key })` | `client.operations.start` | Starts an [interactive operation](operations.md#interactive-operations) for the records of the action that opened the dialog and resolves to `{ run_id }`. Available only in an action dialog. |
@@ -75,6 +77,35 @@ if (pick) {
 It resolves to `{ record_id, blueprint: { id, code, version, name }, label, context_id? }`. `version` is the revision the record belongs to, `label` is the record's display label as Attricat shows it, and `context_id` is there only when you asked for a context. It resolves to `null` when the person cancels, presses Escape, or clicks outside the dialog; focus returns to your frame.
 
 The picker offers only blueprints whose records the person may read, and only records they may read. The call rejects, without opening anything, when `blueprint` is unknown or the person may not read its records, when the request has other keys or a title over 120 characters, and while another picker is open. Reading the record needs `attricat.read`. Values resolved in a context aren't readable through `request` yet.
+
+### Reading a blueprint's attributes
+
+A frame can't list blueprints. To learn which attributes a blueprint's records hold, for suggestions or a mapping, get its ID from the person and read it with `attricat.blueprints.get`:
+
+```js
+const blueprint = await attricat.blueprints.pick({
+  title: 'Blueprint for suggestions', // 1–120 characters; default "Choose a blueprint"
+});
+if (blueprint) {
+  await attricat.storage.set({ key: 'suggestions', value: blueprint.id });
+  const { attributes } = await attricat.blueprints.get({ id: blueprint.id });
+}
+```
+
+`blueprints.pick` offers only published, unarchived blueprints whose records the person may read, and resolves to `{ id, code, name, version }`: `version` is the current published revision and `name` is shown as Attricat shows it to the person. It resolves to `null` when they cancel. It shares the record picker's rule: one picker of either kind is open at a time.
+
+`blueprints.get({ id })` resolves to the blueprint's current published revision:
+
+```ts
+{
+  id, code, name, version,
+  attributes: [{ code, name, description, value_type, cardinality, context_editable }],
+}
+```
+
+`name` and `description` are translated as Attricat shows them to the person; an attribute without a name gets its code with spaces. `value_type` is `string`, `number`, `integer`, `boolean`, `date`, `datetime`, `time`, `json`, `file`, `relationship` or `owned_records`. `cardinality` (`one`, `many`) and `context_editable` (`all`, `default`) are `null` when the attribute doesn't set them. The definition, views and rules aren't included.
+
+The ID can come from `blueprints.pick`, from `records.pick` (its `blueprint.id`), from a record you read, or from your own storage: a blueprint stays readable on later visits without asking again. The call rejects, without saying why, when the person may not read the blueprint's records or lacks `blueprints.read` on it, when it has no published revision, and when the request has other keys. An archived blueprint still answers, since its records still work.
 
 The frame has no other members. In particular it has no `fetch` to the API, no access to the browser URL, and no way to call another extension.
 

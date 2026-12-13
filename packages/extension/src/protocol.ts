@@ -59,6 +59,8 @@ export const brokerMethods = {
   navigate: 'navigate',
   notify: 'notify',
   recordsPick: 'records.pick',
+  blueprintsGet: 'blueprints.get',
+  blueprintsPick: 'blueprints.pick',
   refresh: 'refresh',
   editorPropose: 'editor.propose',
   configurationPropose: 'configuration.propose',

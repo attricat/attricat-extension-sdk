@@ -19,6 +19,9 @@ describe('client', () => {
     await client.notify({ message: 'm', severity: 'info' });
     await client.records.pick();
     await client.records.pick({ title: 't', blueprint: 'product', context: true });
+    await client.blueprints.get({ id: 'b' });
+    await client.blueprints.pick();
+    await client.blueprints.pick({ title: 't' });
     await client.refresh();
     await client.dialog.close();
     await client.operations.start({ operation_id: 'o', input: {}, idempotency_key: 'k1' });
@@ -38,6 +41,9 @@ describe('client', () => {
       ['notify', { message: 'm', severity: 'info' }],
       ['records.pick', {}],
       ['records.pick', { title: 't', blueprint: 'product', context: true }],
+      ['blueprints.get', { id: 'b' }],
+      ['blueprints.pick', {}],
+      ['blueprints.pick', { title: 't' }],
       ['refresh', { target: 'current_record' }],
       ['dialog.close', {}],
       ['operations.start', { operation_id: 'o', input: {}, idempotency_key: 'k1' }],

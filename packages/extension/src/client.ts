@@ -34,6 +34,35 @@ export type RecordPick = {
   /** Present only when the request asked for a context. */
   context_id?: string;
 };
+/** What the host's blueprint picker asks the person (host API 1.6). */
+export type BlueprintPickRequest = {
+  /** The dialog's title, at most 120 characters; the host's own by default. */
+  title?: string;
+};
+/** The blueprint the person chose in the host's blueprint picker. */
+export type BlueprintPick = {
+  id: string;
+  code: string;
+  /** The blueprint's name, as Attricat shows it to the person. */
+  name: string;
+  /** Its current published revision. */
+  version: number;
+};
+/** One attribute of a blueprint's current published revision. */
+export type BlueprintAttribute = {
+  code: string;
+  /** As Attricat shows it to the person; the code with spaces when unnamed. */
+  name: string;
+  description: string | null;
+  /** `string`, `number`, `integer`, `boolean`, `date`, `datetime`, `time`, `json`, `file`, `relationship` or `owned_records`. */
+  value_type: string;
+  /** `one` or `many`; `null` when the attribute doesn't set it. */
+  cardinality: string | null;
+  /** `all` or `default`; `null` when the attribute doesn't set it. */
+  context_editable: string | null;
+};
+/** A blueprint's current published revision, narrowed to its attributes (host API 1.6). */
+export type BlueprintSummary = BlueprintPick & { attributes: BlueprintAttribute[] };
 export type ArtifactReference = { run_id: string; artifact_id: string };
 
 /**
@@ -64,6 +93,19 @@ export interface AttricatClient {
      * record with `request('/api/v1/records/' + record_id)`.
      */
     pick(detail?: RecordPickRequest): Promise<RecordPick | null>;
+  };
+  blueprints: {
+    /**
+     * A blueprint's current published revision, narrowed to its attributes
+     * (needs `attricat.read`). Refused when the person may not read its
+     * records. The ID comes from a pick, a record read or your storage.
+     */
+    get(detail: { id: string }): Promise<BlueprintSummary>;
+    /**
+     * Asks the person to choose a blueprint in Attricat's own picker (needs
+     * `client.blueprints.pick`). Resolves to `null` when they cancel.
+     */
+    pick(detail?: BlueprintPickRequest): Promise<BlueprintPick | null>;
   };
   /** Reloads the current record's views (needs `client.refresh`). */
   refresh(detail?: { target: 'current_record' }): Promise<void>;
@@ -96,6 +138,11 @@ export const createClient = (request: Requester): AttricatClient => {
     notify: (detail: unknown) => call<void>(brokerMethods.notify, detail),
     records: Object.freeze({
       pick: (detail: unknown = {}) => call<RecordPick | null>(brokerMethods.recordsPick, detail),
+    }),
+    blueprints: Object.freeze({
+      get: (detail: unknown) => call<BlueprintSummary>(brokerMethods.blueprintsGet, detail),
+      pick: (detail: unknown = {}) =>
+        call<BlueprintPick | null>(brokerMethods.blueprintsPick, detail),
     }),
     refresh: (detail: unknown = { target: 'current_record' }) =>
       call<void>(brokerMethods.refresh, detail),

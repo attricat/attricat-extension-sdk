@@ -14,11 +14,11 @@ inbound webhooks run on the server as one WebAssembly component.
 | Package | What it is |
 | --- | --- |
 | [`@attricat/ui-kit`](packages/ui-kit) (1.0.0) | One Preact component per UI kit element (`Stack`, `Text`, `TextField`, `Button`, `Table`, …), generated from the UI kit contract, plus `UI_KIT_VERSION`. |
-| [`@attricat/extension`](packages/extension) (0.1.6) | `register()`, the hooks, the Worker runtime, the Vite preset (`/vite`), the packer (`attricat-pack`, `/pack`) and the test harness (`/testing`). |
+| [`@attricat/extension`](packages/extension) (0.1.7) | `register()`, the hooks, the Worker runtime, the Vite preset (`/vite`), the packer (`attricat-pack`, `/pack`) and the test harness (`/testing`). |
 | [`@attricat/frame-theme`](packages/frame-theme) (0.1.0) | Design tokens, an MUI theme and light/dark helpers for Frame UI (`client_frame`) contributions. |
 | [`attricat-extension`](crates/attricat-extension) (Rust) | Typed calls to the host for server components: storage, batches, network, export mappings, form assists. |
 | [`attricat-pdf`](crates/attricat-pdf) (Rust) | A PDF writer for server components: embedded Unicode fonts, drawing, JPEG images, wrapped text and tables, and documents written over several operation batches. See [PDF documents](docs/pdf.md). |
-| [`wit/`](wit) | Every released `attricat:host` server ABI (1.0.0–1.5.0), to generate a server component's bindings from. |
+| [`wit/`](wit) | Every released `attricat:host` server ABI (1.0.0–1.6.0), to generate a server component's bindings from. |
 
 The Worker, Remote DOM, the DOM polyfill and the message port stay inside the
 SDK; extension code only registers components and uses hooks.
@@ -62,8 +62,8 @@ The packages are not on npm. Each [GitHub release](https://github.com/attricat/a
 carries their built tarballs; depend on them directly:
 
 ```json
-"@attricat/extension": "https://github.com/attricat/attricat-extension-sdk/releases/download/v0.1.6/attricat-extension-0.1.6.tgz",
-"@attricat/ui-kit": "https://github.com/attricat/attricat-extension-sdk/releases/download/v0.1.6/attricat-ui-kit-1.0.0.tgz",
+"@attricat/extension": "https://github.com/attricat/attricat-extension-sdk/releases/download/v0.1.7/attricat-extension-0.1.7.tgz",
+"@attricat/ui-kit": "https://github.com/attricat/attricat-extension-sdk/releases/download/v0.1.7/attricat-ui-kit-1.0.0.tgz",
 "preact": "10.29.8"
 ```
 
@@ -77,7 +77,7 @@ Attricat's tokens, MUI theme and light/dark handling; it needs
 `@mui/material` 6 in the extension:
 
 ```json
-"@attricat/frame-theme": "https://github.com/attricat/attricat-extension-sdk/releases/download/v0.1.6/attricat-frame-theme-0.1.0.tgz"
+"@attricat/frame-theme": "https://github.com/attricat/attricat-extension-sdk/releases/download/v0.1.7/attricat-frame-theme-0.1.0.tgz"
 ```
 
 To work against a local checkout instead, run
