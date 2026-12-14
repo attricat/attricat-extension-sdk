@@ -13,7 +13,8 @@ component's `wit/` directory and generate bindings from it, for example with
 person who invoked them. Since 1.4 every world also imports `viewer`, which
 tells a command how that person reads numbers and time. 1.5 and 1.6 change
 only the client API (`records.pick`; `blueprints.get` and `blueprints.pick`),
-so their WIT is 1.4's under a new version. A
+so their WIT is 1.4's under a new version. 1.7 adds `transfer.exchange-v1`
+and `artifacts.publish-input`. A
 component must import nothing but `attricat:host` at that version.
 
 `pnpm check-wit` compares these files with a core checkout

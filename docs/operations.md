@@ -177,12 +177,34 @@ To keep a document on a record, attach an artifact of the run to one of the reco
 
 `artifact_id` names either kind of artifact, up to 16 MiB:
 
-- a completed input artifact, such as an invoice PDF fetched with `transfer.fetch-input`;
+- a completed input artifact, such as an invoice PDF fetched with `transfer.fetch-input` or a document a render service returned to `transfer.exchange-v1`;
 - an output the run produced, such as a datasheet or an offer it rendered: pass the ID `artifacts.finalize-output(name)` returns. The output must be finalized first. Attaching an output needs no network permission.
 
 Input and output IDs never collide, so the request does not say which kind it is. Only artifacts of the current run can be attached. The attached file is a copy with its own storage: it stays on the record after the run's output expires.
 
 A `/` or `\` in the name becomes `_`, so this file is stored as `FV 1_11_2026.pdf`. It returns `{"file": {id, filename, mime_type, byte_size, sha256, status}, "replayed": false}`. The file's type comes from its contents and must be one the attribute accepts; a one-file attribute's file is replaced, and a many-file attribute gets one more. When the attribute already holds a file with the same contents and name, the call returns that file with `"replayed": true` and writes nothing, so a retried batch attaches it once. It works only during an operation run and needs `attricat.write` and `artifacts.read`. A selection run attaches only to its selected records, as the user who started it, who needs `records.write`; connector and blueprint runs cannot attach files; other runs write as the extension.
+
+### Exchanges and published inputs (1.7)
+
+Many services answer a request with the result itself: a render service answers with the PDF. `transfer.exchange-v1` sends a completed artifact of the run and keeps the response:
+
+```json
+{ "host_permission_id": "render", "url": "https://render.internal/v1/render", "method": "POST",
+  "artifact_id": "…", "exchange_key": "datasheet-3",
+  "secret_headers": [{ "secret": "render-token", "header": "authorization", "prefix": "Bearer " }] }
+```
+
+It takes the `deliver-output-v2` fields (`headers`, `idempotency_key`, `multipart`, `connection`) with `exchange_key` in place of `delivery_key`, and needs `network.request` and `artifacts.read`. A `POST` needs `idempotent_delivery: true` on the rule. Every exchange sends `Idempotency-Key`: yours, or `<run_id>:<exchange_key>`.
+
+The response body, whatever its status, is streamed into an input artifact of the run, up to the rule's `max_transfer_bytes`. The call answers `{"outcome": "response", "status", "headers", "artifact_id", "length", "replayed"}`; `headers` are `content-type`, `etag`, `retry-after` and the rule's `response_headers`, and `artifact_id` is `null` for an empty body. Like a delivery, the exchange is recorded before any traffic and never resent automatically:
+
+- `{"outcome": "uncertain"}`: the connection broke or timed out, also after the response began, or the service redirected. The request may have been applied.
+- `{"outcome": "uncertain", "reason": "response_too_large", "status"}`: the body was larger than `max_transfer_bytes` and nothing was kept.
+- `{"outcome": "unreachable"}`: nothing was sent; the same key may be sent again. `rate_limited`, `connection_unavailable` and a connection's `{"outcome": "failed", "status": 401}` work as for v2 transfers.
+
+Calling again with the same `exchange_key` and the same request returns the recorded result with `"replayed": true` and sends nothing, so a replayed batch never renders twice. The same key with a different request is an error.
+
+`artifacts.publish-input(artifact_id, name)` makes such an input (an exchange's or fetch's response, an opened record file) the run output `name` without reading it through the component, and returns the output's artifact ID. It needs `artifacts.read` and `artifacts.write`, counts against the output and run size limits like any output, and returns the same output when called again with the same input and name. To keep the result on a record as well, pass the input's ID to `files.attach.v1`.
 
 Every request a transfer makes counts against its rule's [request budget](manifest.md#request-budgets).
 

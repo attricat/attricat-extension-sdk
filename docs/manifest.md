@@ -120,7 +120,10 @@ A host permission is a rule for outbound requests. `network.request` alone permi
 | Field | Default | Description |
 | --- | --- | --- |
 | `id` | Required | Stable rule ID, used when granting and when making requests. |
-| `matches` | Required | URL patterns. |
+| `matches` | Required, unless `host_from` | URL patterns. |
+| `host_from` | | 1.7: the name of a string field of the configuration that holds the rule's origin (`https://host[:port]`), instead of `matches`. |
+| `paths` | | 1.7: path prefixes ending in `/*` that a `host_from` rule may reach on that origin. Required with `host_from`. |
+| `private_destinations` | `false` | 1.7: the destination may be on a private network: RFC 1918, `100.64.0.0/10`, IPv6 unique local, or loopback. |
 | `methods` | Required | Allowed HTTP methods: `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`. |
 | `max_request_bytes` | 65536 | Request body limit (64 KiB maximum). |
 | `max_response_bytes` | 1048576 | Response body limit (1 MiB maximum). `network.request.v2` answers in base64 within 1 MiB, so a larger response of about 750 KiB or more comes back as `uncertain` with reason `response_too_large`. |
@@ -132,6 +135,30 @@ A host permission is a rule for outbound requests. `network.request` alone permi
 | `rate_limit` | Shared budget | The rule's [request budget](#request-budgets). |
 
 A pattern is `https`, an exact host or a leading `*.` wildcard, an optional port, and a path prefix ending in `/*`. Queries, fragments, credentials, `localhost`, and private, loopback, or link-local addresses are rejected. At request time only HTTPS is allowed, redirects are not followed, and every DNS answer must be a public address. A query string is allowed at request time only on rules with `allow_query`.
+
+### Private and configured destinations (1.7)
+
+A rule can reach a service the installation runs itself, such as a render service next to Attricat:
+
+```json
+"configuration": { "version": 1, "schema": { "type": "object", "properties": {
+  "render_url": { "type": "string", "title": "Render service URL" } } } },
+"host_permissions": [{
+  "id": "render",
+  "host_from": "render_url",
+  "paths": ["/v1/*"],
+  "private_destinations": true,
+  "methods": ["POST"],
+  "idempotent_delivery": true,
+  "max_transfer_bytes": 33554432,
+  "timeout_ms": 60000
+}]
+```
+
+- `host_from` takes the origin from the configuration. Any public host may be configured; `localhost` and private addresses only when the rule also sets `private_destinations`.
+- `private_destinations` with `matches` needs one exact host and port across the patterns, which may then be `localhost` or a private IPv4 address. Link-local addresses, and with them cloud metadata endpoints, are never reachable.
+
+Such a rule works only after an administrator approves its exact `host:port` for the installation, on the extension's **Permissions** tab. Approving it is separate from **Grant all**. If the configured origin changes, requests through the rule are refused until the new host is approved, and the extension can't be enabled with a required rule awaiting approval. An upgrade that changes the rule drops the approval. HTTPS, certificate checks, DNS pinning and the no-redirect rule still apply; a private service's own certificate authority is trusted when the deployment sets `EXTENSION_PRIVATE_EGRESS_CA_FILE`.
 
 ### Request budgets
 
