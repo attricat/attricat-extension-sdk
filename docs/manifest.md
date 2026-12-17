@@ -16,7 +16,7 @@ IDs used in the manifest (`attricat.id`, artifact, dependency, permission-rule, 
 | `description` | Yes | One-line description. |
 | `icons` | Yes | Map of size to icon path, with at least one entry, such as `{ "48": "assets/icon-48.svg" }`. |
 | `attricat.id` | Yes | Extension ID, such as `acme.inventory`. |
-| `attricat.host_api` | Yes | SemVer range of supported host APIs. It must accept the current host API, `1.2.0`, for example `>=1.0.0, <2.0.0` or `^1.2`. |
+| `attricat.host_api` | Yes | SemVer range of supported host APIs. It must accept the current host API, `1.8.0`, for example `>=1.0.0, <2.0.0` or `^1.8`. |
 | `artifacts` | Yes | At least one artifact. |
 | `permissions` | | Capabilities that must be granted before the extension can be enabled. |
 | `optional_permissions` | | Capabilities the administrator may grant. |

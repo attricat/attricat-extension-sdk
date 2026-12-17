@@ -1,6 +1,6 @@
 import { UI_KIT_ELEMENTS, UI_KIT_VERSION, type UiKitElementName } from '@attricat/ui-kit/version';
 import { Mount } from './mount.js';
-import type { ColorMode, NativeMountInit } from './protocol.js';
+import type { ColorMode, Deployment, NativeMountInit } from './protocol.js';
 import type { ContributionComponent } from './registry.js';
 import {
   TestReceiver,
@@ -36,6 +36,8 @@ export type RenderOptions = {
   formatLocale?: string;
   /** The zone instants are shown in; the runtime's own when left out. */
   timeZone?: string;
+  /** The deployment's address; unknown when left out, as on older hosts. */
+  deployment?: Deployment;
   theme?: { color_mode: ColorMode };
   uiKit?: string;
   broker?: TestBroker;
@@ -73,6 +75,7 @@ export const renderContribution = async (
     locale = 'en',
     formatLocale,
     timeZone,
+    deployment,
     theme = { color_mode: 'light' },
     uiKit = UI_KIT_VERSION,
     broker,
@@ -87,6 +90,7 @@ export const renderContribution = async (
     locale,
     ...(formatLocale !== undefined && { format_locale: formatLocale }),
     ...(timeZone !== undefined && { time_zone: timeZone }),
+    ...(deployment !== undefined && { deployment }),
     theme,
     ui_kit: uiKit,
   };

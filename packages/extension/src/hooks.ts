@@ -2,7 +2,7 @@ import { createContext } from 'preact';
 import { useContext, useMemo } from 'preact/hooks';
 import type { AttricatClient } from './client.js';
 import type { AttributeEditorContext, ConfigurationEditorContext } from './contexts.js';
-import { brokerMethods, type ColorMode, type NativeMountInit, type Requester } from './protocol.js';
+import { brokerMethods, type ColorMode, type Deployment, type NativeMountInit, type Requester } from './protocol.js';
 
 /** One mount's state, as its components see it. */
 export type MountState = {
@@ -45,6 +45,15 @@ export const useFormatLocale = () => {
  */
 export const useTimeZone = () =>
   useMount().init.time_zone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const unknownDeployment: Deployment = { web_url: null };
+
+/**
+ * The deployment's own address, for links and QR codes that leave the app,
+ * such as `${web_url}/records/${record_id}`. `web_url` is `null` when the
+ * deployment has not set it, and on hosts older than 1.8.
+ */
+export const useDeployment = (): Deployment => useMount().init.deployment ?? unknownDeployment;
 
 /** The host theme. */
 export const useTheme = (): { color_mode: ColorMode } => useMount().init.theme;

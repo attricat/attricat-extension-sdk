@@ -22,8 +22,18 @@ export type NativeMountInit = {
   format_locale?: string;
   /** IANA zone instants are shown in; the same older hosts leave it out. */
   time_zone?: string;
+  /** Hosts older than 1.8 leave it out. */
+  deployment?: Deployment;
   theme: { color_mode: ColorMode };
   ui_kit: string;
+};
+/** What a contribution may know of the deployment it runs in. */
+export type Deployment = {
+  /**
+   * The origin people open Attricat at, such as `https://attricat.example.com`,
+   * without a trailing slash; `null` when the deployment has not set it.
+   */
+  web_url: string | null;
 };
 export type ColorMode = 'light' | 'dark';
 

@@ -9,6 +9,7 @@ import {
   useLocale,
   useOutletContext,
   useTheme,
+  useDeployment,
   useTimeZone,
 } from '../src/index.js';
 import { renderContribution } from '../src/testing.js';
@@ -55,6 +56,16 @@ describe('renderContribution', () => {
     const older = await renderContribution(Amount, { locale: 'de' });
     const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     expect(older.getByText(`2,5 ${zone}`)).toBeDefined();
+  });
+
+  it('gives the web URL of the deployment, or null when it is unknown', async () => {
+    const Address = () => <Text>{String(useDeployment().web_url)}</Text>;
+    const view = await renderContribution(Address, {
+      deployment: { web_url: 'https://attricat.test' },
+    });
+    expect(view.getByText('https://attricat.test')).toBeDefined();
+    const older = await renderContribution(Address);
+    expect(older.getByText('null')).toBeDefined();
   });
 
   it('records broker calls and answers them from the broker', async () => {

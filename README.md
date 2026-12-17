@@ -18,7 +18,7 @@ inbound webhooks run on the server as one WebAssembly component.
 | [`@attricat/frame-theme`](packages/frame-theme) (0.1.0) | Design tokens, an MUI theme and light/dark helpers for Frame UI (`client_frame`) contributions. |
 | [`attricat-extension`](crates/attricat-extension) (Rust) | Typed calls to the host for server components: storage, batches, network, export mappings, form assists. |
 | [`attricat-pdf`](crates/attricat-pdf) (Rust) | A PDF writer for server components: embedded Unicode fonts, drawing, JPEG images, wrapped text and tables, and documents written over several operation batches. See [PDF documents](docs/pdf.md). |
-| [`wit/`](wit) | Every released `attricat:host` server ABI (1.0.0–1.7.0), to generate a server component's bindings from. |
+| [`wit/`](wit) | Every released `attricat:host` server ABI (1.0.0–1.8.0), to generate a server component's bindings from. |
 
 The Worker, Remote DOM, the DOM polyfill and the message port stay inside the
 SDK; extension code only registers components and uses hooks.

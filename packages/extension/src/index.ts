@@ -6,6 +6,7 @@ export {
   useCapabilities,
   useConfiguration,
   useConfigurationEditor,
+  useDeployment,
   useEditor,
   useFormatLocale,
   useLocale,
@@ -18,7 +19,7 @@ export {
 } from './hooks.js';
 export type * from './client.js';
 export type * from './contexts.js';
-export type { ColorMode, NativeMountInit } from './protocol.js';
+export type { ColorMode, Deployment, NativeMountInit } from './protocol.js';
 
 // In the extension's Worker, take over the port the frame hands over.
 if (inWorker()) startWorker();
