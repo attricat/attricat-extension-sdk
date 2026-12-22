@@ -90,7 +90,7 @@ export interface AttricatClient {
     /**
      * Asks the person to choose a record in Attricat's own picker (needs
      * `client.records.pick`). Resolves to `null` when they cancel. Read the
-     * record with `request('/api/v1/records/' + record_id)`.
+     * record with `request('/api/records/' + record_id)`.
      */
     pick(detail?: RecordPickRequest): Promise<RecordPick | null>;
   };

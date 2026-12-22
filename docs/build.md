@@ -94,7 +94,7 @@ Design with that in mind: your extension asks for capabilities; an administrator
 ```js
 // dist/panel.js
 export const mount = async (root, attricat) => {
-  const form = await attricat.request(`/api/v1/records/${attricat.context.record_id}`);
+  const form = await attricat.request(`/api/records/${attricat.context.record_id}`);
   root.textContent = `${form.blueprint.blueprint.name} v${form.record.blueprint_version}`;
   return () => root.replaceChildren();
 };
