@@ -50,7 +50,7 @@ connector_jobs:
     operation_id: export
     connection: shop-eu
     trigger:
-      events: [record.updated.v1, record.published.v1, record.unpublished.v1]
+      events: [record.published.v1, record.unpublished.v1]
       debounce_seconds: 30
     input: {}
 ```
@@ -69,7 +69,7 @@ Each batch of an export run follows the same steps:
    - the destination refuses the record: return a `rejected` [failure](server.md#typed-outcomes) that names the `record-id`. The record's export status becomes `rejected` with your code and message, and the batch runs again, finding that record settled;
    - throttled or temporarily unavailable: return `retry` with `after-ms`, or finish the batch with `resume-after-ms`;
    - no answer: commit `uncertain`, and [look the item up](#uncertain-pushes) before you push it again.
-7. **Withdraw.** After the last page, read [withdrawals](#withdrawals) and remove those items from the destination, committing `withdrawn`.
+7. **Withdraw.** After the last page, read [withdrawals](#withdrawals) and remove the items that were taken down, committing `withdrawn`. Keep those that only lost their approval to an edit.
 8. **Checkpoint** the page cursor and the withdrawal cursor, and return `done` when both are exhausted.
 
 Because a batch can run twice with the same batch key, every step must be safe to repeat. `begin` and `commit` handle most of that for you: a record already committed at its revision answers `stale`.
@@ -141,14 +141,24 @@ To call the destination, pass `connection` to [`network.request.v2`](server.md#n
 
 ## Withdrawals
 
-`attricat.withdrawn(cursor, limit)` lists 1 to 100 records of the job's blueprint that were unpublished from the run's channel (and are still unpublished), in event order. Items come as `{record_id, reason, record_revision, occurred_at}`, with `next_cursor` and `more`.
+`attricat.withdrawn(cursor, limit)` lists 1 to 100 records of the job's blueprint that were unpublished from the run's channel (and are still unpublished), in event order. Items come as `{record_id, reason, cause, record_revision, occurred_at}`, with `next_cursor` and `more`.
 
-- Deleting a record unpublishes it from every channel it was live in, so it is reported with reason `deleted`. A record never published in the channel is never reported.
+- `cause` says why the approval ended: `manual` (a person unpublished it), `record_changed` (an edit withdrew the approval), `checks_failed` (a retained edit failed the channel's checks), `context_changed` (the channel's context changed), or `record_deleted`. It is `null` for a withdrawal whose event recorded no reason, and missing on Attricat releases that do not report it.
+- Deleting a record is reported with reason `deleted` to every channel it was ever published to, even if an edit had already withdrawn its approval. A record never published in the channel is never reported.
 - An empty cursor starts at the oldest change. Save the cursor, for example in extension storage per job and channel, so the next run continues where this one stopped.
 - A run limited to selected records gets each selected record's latest withdrawal instead, page by page with `more`. Its cursor keeps the channel's position, so later runs still see every other withdrawal.
 - While Attricat is busy writing events, a page can come back with no records but `more: true` and the same cursor. Call again; it is not the end.
 
-Remove each item from the destination and commit its mapping as `withdrawn`.
+By default every edit of a published record withdraws its approval. If you remove every reported item, correcting a typo takes a live listing down. Decide by `cause`:
+
+| `cause` | What to do |
+| --- | --- |
+| `manual`, `checks_failed`, `record_deleted`, `null`, missing, or unknown | Remove the item from the destination and commit its mapping as `withdrawn`. |
+| `record_changed`, `context_changed` | Leave the last approved version live and the mapping as it is. Publishing the record again pushes the new version. |
+
+An operator can still unpublish or delete the record of an item kept this way. Either is reported as a new withdrawal, with cause `manual` or `record_deleted`, and takes the item down. Say in your extension's documentation that edits leave the approved version live.
+
+Older Attricat releases send no `cause`, so the same code removes the item there, as before.
 
 ## Uncertain pushes
 
@@ -182,10 +192,12 @@ connector_jobs:
     operation_id: export
     connection: shop-eu
     trigger:
-      events: [record.updated.v1, attribute_value.changed.v1]
+      events: [record.published.v1, record.unpublished.v1]
       debounce_seconds: 30
     input: {}
 ```
+
+A record is exported once it is published, and an edit withdraws its approval, so a trigger needs `record.published.v1` to export edits when they are approved, and `record.unpublished.v1` to withdraw unpublished and deleted records. Add `record.updated.v1`, `attribute_value.changed.v1`, and `relationship.changed.v1` when the blueprint [keeps publications after trusted edits](https://docs.attricat.com/guides/publishing/#keep-publication-after-trusted-edits) or your rows embed related records.
 
 A run starts once the newest matching event of the blueprint's records is `debounce_seconds` old, so a burst of edits causes one run. Steady edits cannot hold it back forever: a run also starts once the oldest pending change is ten times `debounce_seconds` old. If the run cannot start, for example while the extension is disabled, the changes stay pending and are exported once it can. A matching event of a record that one of the blueprint's records links to through a relationship counts as a change of the linking record, because `page-v2` can embed it. The run only covers the changed records, up to 10,000; with more changes it runs the whole job. See [Connector jobs](https://docs.attricat.com/reference/blueprint/#connector-jobs) for the allowed events.
 
