@@ -16,7 +16,7 @@ IDs used in the manifest (`attricat.id`, artifact, dependency, permission-rule, 
 | `description` | Yes | One-line description. |
 | `icons` | Yes | Map of size to icon path, with at least one entry, such as `{ "48": "assets/icon-48.svg" }`. |
 | `attricat.id` | Yes | Extension ID, such as `acme.inventory`. |
-| `attricat.host_api` | Yes | SemVer range of supported host APIs. It must accept the current host API, `1.8.0`, for example `>=1.0.0, <2.0.0` or `^1.8`. |
+| `attricat.host_api` | Yes | SemVer range of supported host APIs. It must accept the current host API, `1.9.0`, for example `>=1.0.0, <2.0.0` or `^1.9`. |
 | `artifacts` | Yes | At least one artifact. |
 | `permissions` | | Capabilities that must be granted before the extension can be enabled. |
 | `optional_permissions` | | Capabilities the administrator may grant. |
@@ -93,7 +93,7 @@ List capabilities in `permissions` or `optional_permissions`. Each one allows a 
 | `client.operations.start` | Starting the extension's interactive operations for the frame's selection. |
 | `client.operations.read` | Listing the user's runs of this extension, reading them, and downloading their outputs. |
 | `client.operations.cancel` | Cancelling the user's runs of this extension. |
-| `client.files.upload` | Asking the user for a file when they choose an [action that accepts one](client.md#actions). |
+| `client.files.upload` | Asking the user for a file: when they choose an [action that accepts one](client.md#actions), or from a dialog with [`files.pick`](client.md#asking-for-a-file). |
 | `agent.actions` | Letting the workspace agent run the extension's command and operation actions for a user who approves each run. See [Actions the agent runs](client.md#actions-the-agent-runs). |
 
 ### Client placement
@@ -344,7 +344,7 @@ An export destination gives Attricat's export status, preview, retry, and resync
 
 A contribution whose `artifact` is the `client_native` artifact is drawn natively; otherwise its artifact must be `client_frame`. Native UI is allowed at `record_tab`, `blueprint_attribute_configuration`, `blueprint_detail_panel`, `blueprint_panel`, `data_health_card`, `export_mapping`, `action_dialog`, `attribute_editor` and `extension_configuration` (the last two native only); routes, embedded `navigation`, `blueprint_publish_check` and `audit_event_panel` stay Frame UI.
 
-A contribution at `record_action`, `record_header_action`, `record_tab` or `record_form` declares `"view": "detail"`, and one at `explorer_row_action`, `explorer_bulk_action` or `explorer_action` declares `"view": "table"`. It appears only on blueprints whose view lists it under `extensions`, so a generic extension never shows on blueprints it doesn't fit; tell your users which contributions to list, and where. See [Where actions appear](client.md#where-actions-appear). Other outlets don't take `view`.
+A contribution at `record_action`, `record_header_action`, `record_tab` or `record_form` declares `"view": "detail"`, and one at `explorer_row_action`, `explorer_bulk_action` or `explorer_action` declares `"view": "table"`. It appears only on blueprints whose view lists it under `extensions`, so a generic extension never shows on blueprints it doesn't fit; tell your users which contributions to list, and where. An `explorer_action` or `explorer_bulk_action` that suits any blueprint may set `"placement": "every_blueprint"` (host API 1.9) to appear without being listed. See [Where actions appear](client.md#where-actions-appear). Other outlets don't take `view`.
 
 Each extension can use each frame outlet once, but may add several native contributions, actions, dialogs, table cells and editors, and up to two record tabs. Actions, dialogs and tabs use `version` 1. An action's `title` has at most 64 characters; a tab's, in every language, at most 24. A contribution with a `title` can add `translations`, keyed by a language code such as `pl` or `pt-BR`: `{ "pl": { "title": "…" } }`, at most 128 characters each.
 

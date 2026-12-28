@@ -123,6 +123,33 @@ Starting one needs a workspace-wide `records.write` grant, because the run can c
 - Record reads are refused. `attricat.schema` works for the run's own revision, so you can map codes to attribute IDs.
 - `selection.describe()` returns `scope: "blueprint"`, a `count` of 0, the blueprint revision and `context_id`, and `default_context_id` for when the action was started in the default context. Name a context on each value you write.
 
+### Importing many records
+
+Since host API 1.9 a blueprint run can import the `blueprint-records` interface, which does what a file import needs in bulk. It needs `attricat.read` (`describe`, `resolve`) and `attricat.write` (`write`), and acts as the person who started the run.
+
+- `describe()` returns the revision's writable attributes with their names in every workspace language, `value_type`, `contextual`, `choices` and, for relationships, how targets can be named (`matches`); the workspace's `contexts`, the default first; and the blueprint's `unique_keys`.
+- `resolve({attribute_code, match, texts})` finds the records that up to 500 texts name in a relationship attribute, by `label` or by the target's unique `key`. It answers `{matches: [{text, record_ids}]}`: none, one or several per text. Resolve each distinct text once; a label lookup reads every target's label and is refused past 50,000 targets.
+- `write({batch_key, dry_run, update_key?, rows: [{key, values, links}]})` creates or updates 1 to 50 records, with at most 1,000 values and 1 MiB of JSON, in one transaction. A value is `{attribute_code, context_code?, value}` and a link `{attribute_code, context_code?, record_ids}`. With `update_key`, the code of a unique key, a row whose key matches a record updates it.
+
+`write` answers a list with one outcome per row, in order: `key`, `status` (`applied`, `already_applied`, `validated` or `rejected`), `effect` (`create` or `update`), `record_id`, and an `error` with `code`, `message` and `details`. A rejected row is undone alone. Your dialog can show the errors in the viewer's language with [`errors.describe`](client.md#the-attricat-api).
+
+Send the current batch key with each `write`, and give each row a `key` that is unique within the batch: a batch that runs again gets `already_applied` for rows already written. A dry run writes nothing, so it can't see rows of other calls. Check for values repeated within the file yourself.
+
+## Search operations
+
+An export starts from what the person searched for. Set `scope` to `search` (host API 1.9) to run on everything the Explorer's search finds, up to 50,000 records, or on a selection of any size:
+
+```json
+{"id": "export", "handler": "export", "request_schema": {"type": "object"}, "interactive": {"version": 1, "scope": "search"}}
+```
+
+Only `explorer_action` and `explorer_bulk_action` actions start one: directly with `invoke.operation`, or from their dialog with `operations.start({ …, search: true })`. Attricat runs the search and freezes the list of records. The run can only read:
+
+- `blueprint-records.describe()` answers as in a blueprint run, plus `record_count` and `used_contexts`, the contexts that hold their own values, by attribute.
+- `blueprint-records.page({cursor, limit})` returns up to 200 records in the search's order: each context's own `values`, with a number's `exact` text, and `links` with the linked records' `names`, named the way `resolve` finds them. `skipped` counts the page's records that were deleted, can no longer be read or are too large. Follow `next_cursor` until it is null.
+
+A batch may append up to 64 chunks of 64 KiB to an output since host API 1.9: the first under the batch key, the next ones under the batch key with `/1` to `/63` added.
+
 ## File input
 
 Add `accepts` to an operation [action](client.md#actions) to make Attricat ask for a file when the user chooses it:
@@ -132,7 +159,7 @@ Add `accepts` to an operation [action](client.md#actions) to make Attricat ask f
   "accepts": ["text/csv"], "invoke": { "operation": { "id": "import", "input": {} } } }
 ```
 
-It needs `client.files.upload` and `artifacts.read`, and the person needs `records.write`. Attricat uploads the file and starts the run. Your component opens it with `artifacts.open-input("source")`, and `describe-input` gives its size, media type, and checksum. Parse it in batches and keep your position in the checkpoint.
+It needs `client.files.upload` and `artifacts.read`, and the person needs `records.write`. Attricat uploads the file and starts the run. To ask for more than a file first, such as a column mapping, use a dialog that [asks for the file](client.md#asking-for-a-file). Your component opens it with `artifacts.open-input("source")`, and `describe-input` gives its size, media type, and checksum. Parse it in batches and keep your position in the checkpoint. `artifacts.read` goes forward from the start, up to 64 KiB at a time; since host API 1.9 `read-range` reads up to 4 MiB from any offset, so a batch can continue where the last one stopped.
 
 Attricat decides the media type from the file itself, and refuses a file `accepts` doesn't list. It recognizes PNG, JPEG, GIF, WebP, PDF, DOCX, XLSX, and PPTX by their contents. Text is named by its file extension: `text/csv`, `text/tab-separated-values`, `application/json`, `application/xml`, or `text/plain` for any other. Text must be valid UTF-8. The usual upload size limit applies.
 

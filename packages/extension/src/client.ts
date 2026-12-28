@@ -12,6 +12,18 @@ export type StartOperationRequest = {
   input: Record<string, unknown>;
   /** Visible ASCII, at most 64 characters. */
   idempotency_key: string;
+  /** A file from `files.pick`, for the run to read as its `source` input (host API 1.9). */
+  input_file_id?: string;
+  /**
+   * Runs a search operation on the search the dialog was opened for, or on the
+   * selected records when it was opened from a selection (host API 1.9).
+   */
+  search?: boolean;
+  /**
+   * `false` leaves out the host's own notifications about the run, for a dialog
+   * that shows its progress and outcome itself (host API 1.9).
+   */
+  announce?: boolean;
 };
 export type RunReference = { run_id: string };
 
@@ -34,6 +46,15 @@ export type RecordPick = {
   /** Present only when the request asked for a context. */
   context_id?: string;
 };
+/** The file the person chose with `files.pick`; its content never reaches the dialog. */
+export type FilePick = {
+  /** For `operations.start`'s `input_file_id`, within an hour. */
+  id: string;
+  name: string;
+  byte_size: number;
+};
+/** An error in the shape the API and `blueprint-records.write` report it. */
+export type ApiError = { code: string; message: string; details?: unknown };
 /** What the host's blueprint picker asks the person (host API 1.6). */
 export type BlueprintPickRequest = {
   /** The dialog's title, at most 120 characters; the host's own by default. */
@@ -94,6 +115,21 @@ export interface AttricatClient {
      */
     pick(detail?: RecordPickRequest): Promise<RecordPick | null>;
   };
+  files: {
+    /**
+     * Asks the person for a file of the types the dialog `accepts` and uploads
+     * it (needs `client.files.upload`; action dialogs only). Resolves to `null`
+     * when they cancel. Call it from a button's press.
+     */
+    pick(): Promise<FilePick | null>;
+  };
+  errors: {
+    /**
+     * The text Attricat shows for each error, in the viewer's language; an
+     * unknown code keeps its `message`. At most 1,000 errors.
+     */
+    describe(detail: { errors: ApiError[] }): Promise<{ texts: string[] }>;
+  };
   blueprints: {
     /**
      * A blueprint's current published revision, narrowed to its attributes
@@ -138,6 +174,12 @@ export const createClient = (request: Requester): AttricatClient => {
     notify: (detail: unknown) => call<void>(brokerMethods.notify, detail),
     records: Object.freeze({
       pick: (detail: unknown = {}) => call<RecordPick | null>(brokerMethods.recordsPick, detail),
+    }),
+    files: Object.freeze({
+      pick: () => call<FilePick | null>(brokerMethods.filesPick, {}),
+    }),
+    errors: Object.freeze({
+      describe: (detail: unknown) => call<{ texts: string[] }>(brokerMethods.errorsDescribe, detail),
     }),
     blueprints: Object.freeze({
       get: (detail: unknown) => call<BlueprintSummary>(brokerMethods.blueprintsGet, detail),

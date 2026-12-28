@@ -19,6 +19,8 @@ describe('client', () => {
     await client.notify({ message: 'm', severity: 'info' });
     await client.records.pick();
     await client.records.pick({ title: 't', blueprint: 'product', context: true });
+    await client.files.pick();
+    await client.errors.describe({ errors: [{ code: 'c', message: 'm' }] });
     await client.blueprints.get({ id: 'b' });
     await client.blueprints.pick();
     await client.blueprints.pick({ title: 't' });
@@ -41,6 +43,8 @@ describe('client', () => {
       ['notify', { message: 'm', severity: 'info' }],
       ['records.pick', {}],
       ['records.pick', { title: 't', blueprint: 'product', context: true }],
+      ['files.pick', {}],
+      ['errors.describe', { errors: [{ code: 'c', message: 'm' }] }],
       ['blueprints.get', { id: 'b' }],
       ['blueprints.pick', {}],
       ['blueprints.pick', { title: 't' }],
