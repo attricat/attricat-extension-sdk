@@ -71,7 +71,7 @@ acli extension operation replay <run-id>
 
 `--input-file-id` attaches a ready workspace file as the operation's input. The component opens it as `open-input("source")`; it never sees file IDs or storage keys.
 
-Run lists never include inputs, configuration, or checkpoints. Values in configuration and diagnostics whose names suggest secrets, credentials, passwords, tokens, keys, or authorization are replaced with `[redacted]`. A failure's text is kept, and shown to the person who started the run and to operators, with every value of the extension's secrets replaced with `[redacted]`. Still, write failure messages for people and never put credentials in them.
+Run lists never include inputs, configuration, or checkpoints. Values in configuration and diagnostics whose names suggest secrets, credentials, passwords, tokens, keys, or authorization are replaced with `[redacted]`. This includes `progress`, whatever the value is: a field called `unique_key` reaches your dialog as `[redacted]`, so name it something else. A failure's text is kept, and shown to the person who started the run and to operators, with every value of the extension's secrets replaced with `[redacted]`. Still, write failure messages for people and never put credentials in them.
 
 ## Outputs
 
