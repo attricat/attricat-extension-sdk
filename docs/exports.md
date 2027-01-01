@@ -148,6 +148,7 @@ To call the destination, pass `connection` to [`network.request.v2`](server.md#n
 - An empty cursor starts at the oldest change. Save the cursor, for example in extension storage per job and channel, so the next run continues where this one stopped.
 - A run limited to selected records gets each selected record's latest withdrawal instead, page by page with `more`. Its cursor keeps the channel's position, so later runs still see every other withdrawal.
 - While Attricat is busy writing events, a page can come back with no records but `more: true` and the same cursor. Call again; it is not the end.
+- `history_purged: true` means retention passed your cursor. Hosts with withdrawal recovery include the latest expired withdrawal per record and channel in the normal pages. Process it by `cause` and continue while `more` is true. Earlier hosts can lose withdrawals, and upgrading cannot recover events already purged. If you need to reconcile that gap against the destination, do so before saving the final cursor.
 
 By default every edit of a published record withdraws its approval. If you remove every reported item, correcting a typo takes a live listing down. Decide by `cause`:
 
