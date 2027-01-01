@@ -69,6 +69,8 @@ export const brokerMethods = {
   navigate: 'navigate',
   notify: 'notify',
   recordsPick: 'records.pick',
+  filesPick: 'files.pick',
+  errorsDescribe: 'errors.describe',
   blueprintsGet: 'blueprints.get',
   blueprintsPick: 'blueprints.pick',
   refresh: 'refresh',

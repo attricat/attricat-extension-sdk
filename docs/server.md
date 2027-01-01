@@ -6,7 +6,7 @@ Server-side extension code is a WebAssembly **component** declared as a `server_
 
 ## Host API version
 
-The host interface is the WIT package `attricat:host@1.8.0`, published as `wit/attricat-host-1.8.0.wit` in the [attricat-extension-sdk](https://github.com/attricat/attricat-extension-sdk) repository with every other released version. Set `attricat.host_api` in your manifest to a range that accepts it, such as `">=1.0.0, <2.0.0"`, `"^1.1"`, `"^1.2"`, `"^1.3"` or `"^1.8"`. Every release with such a range can use every feature: event handlers, commands, typed reads and writes, scoped configuration, every kind of [operation](operations.md), [inbound webhooks](#receive-webhooks), and all client outlets. If your component uses anything added in a later version, such as 1.4 or 1.8, declare that version (`"^1.4"`, `"^1.8"`), so an older host refuses the package instead of failing at run time.
+The host interface is the WIT package `attricat:host@1.9.0`, published as `wit/attricat-host-1.9.0.wit` in the [attricat-extension-sdk](https://github.com/attricat/attricat-extension-sdk) repository with every other released version. Set `attricat.host_api` in your manifest to a range that accepts it, such as `">=1.0.0, <2.0.0"`, `"^1.1"`, `"^1.2"`, `"^1.3"` or `"^1.9"`. Every release with such a range can use every feature: event handlers, commands, typed reads and writes, scoped configuration, every kind of [operation](operations.md), [inbound webhooks](#receive-webhooks), and all client outlets. If your component uses anything added in a later version, such as 1.4 or 1.9, declare that version (`"^1.4"`, `"^1.9"`), so an older host refuses the package instead of failing at run time.
 
 Build your component against one of these worlds:
 

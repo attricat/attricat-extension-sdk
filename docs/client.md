@@ -46,11 +46,13 @@ The frame stays mounted when the user switches context, theme, language, number 
 | `attricat.navigate({ record_id, tab? })` | `client.navigation` | Opens a record page, or with `tab` one of your record tabs on it. |
 | `attricat.notify({ message, severity })` | `client.notification` | Shows a host notification. `severity` is optional: `success`, `info`, `warning`, or `error`. A message longer than 512 characters is refused. |
 | `attricat.records.pick({ title?, blueprint?, context? })` | `client.records.pick` | Opens Attricat's record picker and resolves to the record the person chose, or `null` when they cancel. See [Asking for a record](#asking-for-a-record). Host API 1.5. |
+| `attricat.files.pick()` | `client.files.upload` | Asks for a file and resolves to `{ id, name, byte_size }`, or `null` when the person cancels. Available only in a dialog that declares `accepts`. See [Asking for a file](#asking-for-a-file). Host API 1.9. |
+| `attricat.errors.describe({ errors })` | | Resolves to `{ texts }`: what Attricat shows for each `{ code, message, details? }` in the viewer's language. An unknown code keeps its `message`. Up to 1,000 errors. Host API 1.9. |
 | `attricat.blueprints.pick({ title? })` | `client.blueprints.pick` | Opens Attricat's blueprint picker and resolves to the blueprint the person chose, or `null` when they cancel. See [Reading a blueprint's attributes](#reading-a-blueprints-attributes). Host API 1.6. |
 | `attricat.blueprints.get({ id })` | `attricat.read` | A blueprint's current published revision, narrowed to its attributes. See [Reading a blueprint's attributes](#reading-a-blueprints-attributes). Host API 1.6. |
 | `attricat.refresh({ target: 'current_record' })` | `client.refresh` | Reloads the current record's views after your command changed it. Available in record page outlets. |
 | `attricat.dialog.close()` | `client.action_dialog` | Closes the dialog. Available only inside an action dialog; the host opens dialogs when the user chooses an [action](#actions). |
-| `attricat.operations.start({ operation_id, input, idempotency_key })` | `client.operations.start` | Starts an [interactive operation](operations.md#interactive-operations) for the records of the action that opened the dialog and resolves to `{ run_id }`. Available only in an action dialog. |
+| `attricat.operations.start({ operation_id, input, idempotency_key, input_file_id?, search?, announce? })` | `client.operations.start` | Starts an [interactive operation](operations.md#interactive-operations) for the records of the action that opened the dialog and resolves to `{ run_id }`. Available only in an action dialog. Host API 1.9: `input_file_id` is a file from `files.pick`, `search: true` runs a [search operation](operations.md#search-operations), and `announce: false` leaves out Attricat's notifications about the run. |
 | `attricat.operations.list()` / `get({ run_id })` / `download({ run_id, artifact_id })` | `client.operations.read` | Only runs of this extension that the signed-in user started, even when that user is an operator. The host performs downloads. |
 | `attricat.operations.cancel({ run_id })` | `client.operations.cancel` | Cancels one of those runs. |
 
@@ -78,6 +80,25 @@ if (pick) {
 It resolves to `{ record_id, blueprint: { id, code, version, name }, label, context_id? }`. `version` is the revision the record belongs to, `label` is the record's display label as Attricat shows it, and `context_id` is there only when you asked for a context. It resolves to `null` when the person cancels, presses Escape, or clicks outside the dialog; focus returns to your frame.
 
 The picker offers only blueprints whose records the person may read, and only records they may read. The call rejects, without opening anything, when `blueprint` is unknown or the person may not read its records, when the request has other keys or a title over 120 characters, and while another picker is open. Reading the record needs `attricat.read`. Values resolved in a context aren't readable through `request` yet.
+
+### Asking for a file
+
+A dialog that declares `"accepts": ["text/csv"]` can ask for a file and start as many runs on it as it needs, such as a check and then an import:
+
+```js
+const file = await attricat.files.pick();
+if (file) {
+  const { run_id } = await attricat.operations.start({
+    operation_id: 'import',
+    input: { dry_run: true },
+    input_file_id: file.id,
+    idempotency_key: crypto.randomUUID(),
+    announce: false, // the dialog shows the outcome
+  });
+}
+```
+
+Call it from a click or key press; browsers don't open the file chooser otherwise. Attricat uploads the file and your dialog gets its ID, name and size, never its content: the [operation reads it](operations.md#file-input). The upload can be used for an hour. If it fails, Attricat tells the person why and the call rejects. The dialog needs `client.files.upload` and `artifacts.read`, and the person needs `records.write`.
 
 ### Reading a blueprint's attributes
 
@@ -186,7 +207,7 @@ A client handler is a client component run headless in a sandboxed frame. It exp
 | `explorer_bulk_action` | `action` | `client.explorer_bulk_action` | The [action context](#actions), with the selected records (1 to 50) |
 | `explorer_table_cell` | `cell` | `client.explorer_table_cell` | None: Attricat draws the [table cell](manifest.md#table-cells) a column names, without a frame. |
 
-Row actions are items of a row's actions menu, bulk actions items of the selection's **Actions** menu, and toolbar actions sit behind one **Extension actions** button. Explorer contexts never include the search query, filters, or row values. A selection is a hint about what the user is looking at, not an authorization: commands still check permissions on the server.
+Row actions are items of a row's actions menu, bulk actions items of the selection's **Actions** menu, and toolbar actions are items of the page's **Actions** menu when it shows one blueprint. Explorer contexts never include the search query, filters, or row values. A selection is a hint about what the user is looking at, not an authorization: commands still check permissions on the server.
 
 ### Actions
 
@@ -206,7 +227,7 @@ An action is a menu item or button that Attricat draws itself. You declare its t
 | --- | --- | --- |
 | `{ "command": "<id>" }` | `client.commands` | Calls one of your [server commands](manifest.md#server); the action can call only that command. |
 | `{ "dialog": "<id>" }` | `client.action_dialog` | Opens one of your `dialog` contributions. |
-| `{ "operation": { "id", "input" } }` | `client.operations.start` | Starts one of your [interactive operations](operations.md#interactive-operations) for the action's records with the `input` you fix in the manifest. At `explorer_action`, which has no records, the operation must be a [blueprint operation](operations.md#blueprint-operations), and elsewhere it must not be. |
+| `{ "operation": { "id", "input" } }` | `client.operations.start` | Starts one of your [interactive operations](operations.md#interactive-operations) for the action's records with the `input` you fix in the manifest. At `explorer_action`, which has no records, the operation must be a [blueprint](operations.md#blueprint-operations) or [search](operations.md#search-operations) operation. A blueprint operation starts nowhere else, and a search operation also from `explorer_bulk_action`. |
 
 | Optional field | Does |
 | --- | --- |
@@ -232,7 +253,11 @@ views:
     extensions: [acme.tools/recalculate-now]
 ```
 
-An action appears only on blueprints whose view lists it, in the list's order, and Attricat refuses its command, operation or dialog run for records whose blueprint revision doesn't list it. A blueprint can list your extension before it is installed. Document which contributions users should list, and in which view. Attricat also lists the actions a page offers in its command palette (Ctrl/⌘+K). Your [field notes](#field-notes) can disable an action with a reason, or hide it, for one record.
+An action appears only on blueprints whose view lists it, in the list's order, and Attricat refuses its command, operation or dialog run for records whose blueprint revision doesn't list it. A blueprint can list your extension before it is installed.
+
+A toolbar or selection action that suits any blueprint, such as an import, may set `"placement": "every_blueprint"` next to `"view": "table"` (host API 1.9). It then appears on every blueprint without being listed, after the listed actions.
+
+Document which contributions users should list, and in which view. Attricat also lists the actions a page offers in its command palette (Ctrl/⌘+K). Your [field notes](#field-notes) can disable an action with a reason, or hide it, for one record.
 
 The command receives, and the dialog gets as `attricat.context`, the action context:
 
@@ -288,7 +313,7 @@ Treat a run the agent started like any other: Attricat checks the user's access 
 | --- | --- | --- | --- |
 | `action_dialog` | `dialog` | `client.action_dialog` | The opening action's context, captured when it opens. |
 
-A `dialog` contribution needs a `title`, and an extension may have several. The host draws the dialog around your frame, shows how many records it applies to, and warns about unsaved edits. It stays open when the row menu closes or the selection changes, and closes on navigation. Key presses inside your frame do not reach the host, so call `attricat.dialog.close()` when the user presses Escape. Closing it before starting a run does nothing; closing it afterwards does not cancel the run.
+A `dialog` contribution needs a `title`, and an extension may have several. It may declare `accepts` to [ask for a file](#asking-for-a-file). The host draws the dialog around your frame, shows how many records it applies to, and warns about unsaved edits. It stays open when the row menu closes or the selection changes, and closes on navigation. Key presses inside your frame do not reach the host, so call `attricat.dialog.close()` when the user presses Escape. Closing it before starting a run does nothing; closing it afterwards does not cancel the run.
 
 ### Blueprints
 
